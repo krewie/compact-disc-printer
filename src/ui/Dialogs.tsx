@@ -143,7 +143,7 @@ function Assembled({ p }: { p: Project }) {
   );
 }
 
-const STATUS = { drawing: 'From the supplier', convention: 'Common size', assumed: 'Assumed' };
+const STATUS = { drawing: 'From the source', convention: 'Common size', assumed: 'Assumed' };
 export function CaseDialog() {
   const p = useStore((s) => s.project);
   const [id, setId] = useState(p.profile.id);

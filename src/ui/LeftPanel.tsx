@@ -100,7 +100,7 @@ function Edges() {
     <Section title={g.regions.length > 3 ? 'Case edges' : 'Spines'}>
       {g.regions.filter((r) => r.kind === 'edge').map((r) => {
         const l = find(r.id);
-        if (!l) return <div className="edge" key={r.id}><b>{r.name}</b><button onClick={() => edit((d) => { surfaceOf(d, 'rear').layers.push(newEdgeText(r)); })}>Add text</button></div>;
+        if (!l) return <div className="edge" key={r.id}><b>{r.name}</b><button onClick={() => edit((d) => { surfaceOf(d, 'rear').layers.push(newEdgeText(r, g.keepouts)); })}>Add text</button></div>;
         const linked = !!l.link?.active;
         return (
           <div className="edge" key={r.id} data-testid={`edge-${r.id}`}>
@@ -109,7 +109,7 @@ function Edges() {
               onChange={(e) => put(l.id, (d) => { d.text = e.target.value; if (d.link) d.link.active = false; }, true)} onBlur={endGesture} />
             <div className="row">
               <select aria-label={`${r.name} reading direction`} value={((l.rot - (r.textAngle ?? 0) + 360) % 360) === 180 ? 'flip' : 'normal'} onChange={(e) => put(l.id, (d) => { d.rot = (((r.textAngle ?? 0) + (e.target.value === 'flip' ? 180 : 0) + 180) % 360) - 180; })}>
-                <option value="normal">Top to the front</option><option value="flip">Top to the back</option>
+                <option value="normal">Usual direction</option><option value="flip">Reversed</option>
               </select>
               <select aria-label={`${r.name} alignment`} value={l.align} onChange={(e) => put(l.id, (d) => { d.align = e.target.value as TextLayer['align']; })}><option value="left">Start</option><option value="center">Centre</option><option value="right">End</option></select>
             </div>

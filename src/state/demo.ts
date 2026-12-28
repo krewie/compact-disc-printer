@@ -54,7 +54,7 @@ export async function demoProject(): Promise<Project> {
     { ...newTracklist(16, 11, 118, 62), size: 11, fill: cream },
     newImage(logo, 16, 96, 25, 10),
     newLinkedText('copyright', 46, 99, 46, 8, { name: 'Copyright', size: 6.5, fill: cream, valign: 'bottom' }),
-    newBarcode('4006381333931', 98, 82));
+    newBarcode('4006381333931', 98, 80));
   for (const l of surfaceOf(p, 'rear').layers) if (l.type === 'text' && l.edge) l.fill = cream;
   const jp: Partial<TextLayer> = { vertical: true, font: { family: 'Shippori Mincho', weight: 400, italic: false }, align: 'left', valign: 'middle' };
   put('obi', { ...newShape('rect', ...full('obi')), name: 'Paper', fill: solid('#d8432b') },

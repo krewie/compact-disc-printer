@@ -17,7 +17,7 @@ function refit(layers: Layer[], from: Geometry, to: Geometry): Layer[] {
   for (const l of layers) {
     if (l.type === 'text' && l.edge) {
       const r = to.regions.find((e) => e.id === l.edge);
-      if (r) { const { x, y, w, h, rot } = newEdgeText(r); out.push({ ...l, x, y, w, h, rot: l.rot === rot || (l.rot + 180) % 360 === (rot + 360) % 360 ? l.rot : rot }); }
+      if (r) { const { x, y, w, h, rot, link, size } = newEdgeText(r, to.keepouts); out.push({ ...l, ...(l.link?.active ? { link, size } : {}), x, y, w, h, rot: l.rot === rot || (l.rot + 180) % 360 === (rot + 360) % 360 ? l.rot : rot }); }
       continue;
     }
     const box = l.type === 'group' ? null : pathBounds(transformPath(rectPath(0, 0, l.w, l.h), boxMatrix(l)));
@@ -27,8 +27,8 @@ function refit(layers: Layer[], from: Geometry, to: Geometry): Layer[] {
   }
   // New edges look like the ones that are already there.
   const like = layers.find((l): l is TextLayer => l.type === 'text' && !!l.edge);
-  const style = like && { font: like.font, size: like.size, tracking: like.tracking, lineHeight: like.lineHeight, align: like.align, fill: like.fill };
-  for (const r of to.regions) if (r.kind === 'edge' && r.textAngle !== undefined && to.id === 'rear' && !from.regions.some((f) => f.id === r.id)) out.push({ ...newEdgeText(r), ...style });
+  const style = like && { font: like.font, tracking: like.tracking, lineHeight: like.lineHeight, align: like.align, fill: like.fill };
+  for (const r of to.regions) if (r.kind === 'edge' && r.textAngle !== undefined && to.id === 'rear' && !from.regions.some((f) => f.id === r.id)) out.push({ ...newEdgeText(r, to.keepouts), ...style });
   return out;
 }
 

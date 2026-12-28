@@ -1,7 +1,7 @@
 import { uid } from './album';
 import { getGeometry, PROFILES } from './geometry';
 import {
-  FORMAT_VERSION, type AlbumField, type AssetMeta, type BarcodeLayer, type CaseProfile, type ImageLayer, type Layer,
+  FORMAT_VERSION, type AlbumField, type AssetMeta, type BarcodeLayer, type CaseProfile, type ImageLayer, type Keepout, type Layer,
   type Project, type Region, type ShapeLayer, type SurfaceId, type TextLayer, type TextStyle, type TracklistLayer,
 } from './types';
 
@@ -45,20 +45,38 @@ export const newTracklist = (x: number, y: number, w: number, h: number): Trackl
 export const newBarcode = (digits: string, x: number, y: number): BarcodeLayer =>
   ({ ...base('Barcode', x, y, 37.29, 25.93), type: 'barcode', digits });
 
-/** Text for one case edge, sized to its region and turned so that its head points toward the front. */
-export function newEdgeText(r: Region): TextLayer {
+/** The longest part of an edge that no keep-out area touches. */
+function freeSpan(r: Region, keepouts: Keepout[]): Region {
+  const along = r.w > r.h ? 'x' : 'y', size = r.w > r.h ? 'w' : 'h';
+  const end = r[along] + r[size];
+  const hit = keepouts.filter((k) => k.x < r.x + r.w - 0.01 && k.x + k.w > r.x + 0.01 && k.y < r.y + r.h - 0.01 && k.y + k.h > r.y + 0.01)
+    .sort((a, b) => a[along] - b[along]);
+  let best = { at: r[along], len: 0 }, at = r[along];
+  for (const k of [...hit, { [along]: end, [size]: 0 } as unknown as Keepout]) {
+    // On a tie the later span wins, because the drawing puts the left edge's text there.
+    if (k[along] - at >= best.len) best = { at, len: k[along] - at };
+    at = Math.max(at, k[along] + k[size]);
+  }
+  return { ...r, [along]: best.at, [size]: best.len };
+}
+
+/** Text for one case edge, in its longest free part and turned the way the case is read. */
+export function newEdgeText(region: Region, keepouts: Keepout[] = []): TextLayer {
+  const r = freeSpan(region, keepouts);
+  const short = Math.max(r.w, r.h) < 60;
   const angle = r.textAngle ?? 90;
   const upright = angle % 180 === 0;
-  const w = (upright ? r.w : r.h) - 6;
-  const h = (upright ? r.h : r.w) - 1.5;
+  const w = (upright ? r.w : r.h) - (short ? 3 : 6);
+  const h = (upright ? r.h : r.w) - (Math.min(r.w, r.h) < 6 ? 1 : 1.5);
   return newText(r.x + r.w / 2 - w / 2, r.y + r.h / 2 - h / 2, w, h, {
-    name: r.name, rot: angle, edge: r.id, size: 8.5, lineHeight: 1.1, valign: 'middle', text: '',
-    link: { fields: ['artist', 'title', 'catalog'], separator: '  –  ', active: true },
+    name: r.name, rot: angle, edge: r.id, size: short ? 7 : 8.5, lineHeight: 1.1, valign: 'middle', text: '',
+    link: { fields: short ? ['title', 'catalog'] : ['artist', 'title', 'catalog'], separator: '  –  ', active: true },
   });
 }
 
 export function edgeLayers(p: Project): Layer[] {
-  return getGeometry(p, 'rear').regions.filter((r) => r.kind === 'edge').map(newEdgeText);
+  const g = getGeometry(p, 'rear');
+  return g.regions.filter((r) => r.kind === 'edge').map((r) => newEdgeText(r, g.keepouts));
 }
 
 export function newProject(profile: CaseProfile = PROFILES[0]): Project {

@@ -67,11 +67,13 @@ export interface Region extends Rect {
   /** Clockwise rotation, in degrees, of text that has its head toward the front of the case. */
   textAngle?: number;
 }
+/** An area without text. `cut` marks one that is cut away, so it needs no drawing of its own. */
+export interface Keepout extends Rect { name: string; cut?: boolean }
 export interface Fold { x1: number; y1: number; x2: number; y2: number }
 export interface Dimension { name: string; value: string; status: 'drawing' | 'convention' | 'assumed' }
 export interface RearShape {
   id: string; name: string; w: number; h: number; outline: Path; intricate: boolean;
-  folds: Fold[]; regions: Region[]; keepouts: (Rect & { name: string })[]; dimensions: Dimension[];
+  folds: Fold[]; regions: Region[]; keepouts: Keepout[]; dimensions: Dimension[];
 }
 export interface CaseProfile {
   id: string; version: number; name: string; status: 'documented' | 'provisional'; statusNote: string;
@@ -93,6 +95,6 @@ export interface Project {
 
 export interface Geometry {
   id: SurfaceId; name: string; w: number; h: number;
-  trim: Path; intricate: boolean; folds: Fold[]; regions: Region[]; keepouts: (Rect & { name: string })[];
+  trim: Path; intricate: boolean; folds: Fold[]; regions: Region[]; keepouts: Keepout[];
   bleed: number;
 }

@@ -20,8 +20,11 @@ const inside = (a: Rect, b: Rect, slack = 0.05) => a.x >= b.x - slack && a.y >= 
 
 export function checkProject(p: Project): Issue[] {
   const out: Issue[] = [];
-  if (p.profile.status === 'provisional' && !p.fitConfirmed) {
+  if (!p.fitConfirmed && p.profile.status === 'provisional') {
     out.push({ level: 'info', text: `${p.profile.name}: provisional measurements. Print an outline test before using photo paper.` });
+  }
+  if (!p.fitConfirmed && p.profile.status !== 'provisional' && getGeometry(p, 'rear').intricate) {
+    out.push({ level: 'info', text: `${p.profile.name}: not tried in your case yet. Print an outline test, then confirm the fit in the Case window.` });
   }
   for (const f of p.fonts) if (isMissing(f)) out.push({ level: 'severe', text: `The font ${f.family} (${f.fileName}) is missing. Add it again under Fonts, or text will use another font.` });
 
@@ -47,6 +50,7 @@ export function checkProject(p: Project): Issue[] {
         if (covers && short) add('warn', `does not reach the ${g.bleed} mm bleed, so white paper may show at the cut edge.`);
       }
       if (l.type === 'barcode' && l.w / EAN_TOTAL_MODULES < 0.263) add('warn', 'is smaller than 80% of the standard size and may not scan.');
+      if (l.type === 'barcode') for (const k of g.keepouts) if (overlaps(b, k)) add('warn', `touches ${k.name.toLowerCase()}.`);
       const t = layoutOf(l, p.album);
       if (!t || t.pending || l.type === 'barcode') continue;
       if (t.missing.length) add('severe', `no installed font has ${t.missing.slice(0, 8).join(' ')}. Choose or add another font.`);

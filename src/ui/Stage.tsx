@@ -168,7 +168,7 @@ export function Stage() {
     if (gd.trim) {
       mmPath(toPath2D(geo.trim), COLORS.trim, []);
       if (geo.id === 'disc') mmPath(toPath2D(discRing(project.disc.inner, project.disc.outer)), COLORS.trim, [4, 3]);
-      for (const kz of geo.keepouts) mmPath(toPath2D(rectPath(kz.x, kz.y, kz.w, kz.h)), COLORS.trim, [2, 2], true);
+      for (const kz of geo.keepouts) if (!kz.cut) mmPath(toPath2D(rectPath(kz.x, kz.y, kz.w, kz.h)), COLORS.trim, [2, 2], true);
     }
     if (gd.fold) {
       x.strokeStyle = COLORS.fold; x.setLineDash([7, 4]); x.lineWidth = 1.2;

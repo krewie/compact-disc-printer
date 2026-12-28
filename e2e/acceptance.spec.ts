@@ -15,7 +15,7 @@ const keepArt = (name: string, r: { pdf: string; app: string }) => {
   for (const k of ['pdf', 'app'] as const) writeFileSync(`test-results/compare/${name}-${k}.png`, Buffer.from(r[k].split(',')[1], 'base64'));
 };
 
-for (const [name, size, folds] of [['Standard', [150, 118], [6.5, 143.5]], ['Super Jewel Box', [152.4, 131.2], [6.7, 145.7]]] as const) {
+for (const [name, size, folds] of [['Standard', [150, 118], [6.5, 143.5]], ['Super Jewel Box', [152.4, 131.2], [7.2, 145.2]]] as const) {
   test(`1. physical dimensions, ${name}`, async ({ page }) => {
     await start(page);
     await openExample(page);

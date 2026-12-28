@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkDigit, eanModules, normalizeEan } from '../src/engine/ean13';
 import { pathBounds } from '../src/engine/path';
+import { layerBounds } from '../src/engine/scene';
 import { breakUnits, verticalUnits } from '../src/engine/text';
 import { jpegInfo, discPixels, PT_PER_MM, withPixelDensity } from '../src/export/pdf';
 import { defaultOptions, externalMarks, planSheets } from '../src/export/plan';
@@ -30,6 +31,20 @@ describe('geometry', () => {
     expect(rear.regions.filter((r) => r.kind === 'edge')).toHaveLength(4);
     expect(p.profile.sources.every((s) => s.url.startsWith('https://') && s.supplier)).toBe(true);
     expect(getGeometry(p, 'front')).toMatchObject({ w: 121, h: 120 });
+  });
+  it('matches the second supplier\'s vector drawing within 0.25 mm', () => {
+    // Corner points read from the Digi Pres PDF, in mm.
+    const other = [[7.29, 120.05], [7.29, 122.08], [11.24, 126.04], [14.27, 126.04], [14.27, 131.03], [109.61, 131.03], [129.07, 129.04], [129.07, 113.96], [152.23, 113.96], [152.23, 17.13], [129.07, 17.13], [129.07, 2.06], [109.53, 0.06], [14.27, 0.06], [14.27, 5.05], [11.26, 5.05], [7.29, 9.03], [7.29, 11.04], [0.1, 11.04], [0.1, 120.05]];
+    const ours = PROFILES[1].rears[0].outline.filter((c) => c.length > 1).map((c) => c.slice(-2) as number[]);
+    expect(ours).toHaveLength(other.length);
+    for (const [x, y] of other) expect(ours.some(([a, b]) => Math.hypot(a - x, b - y) < 0.25), `${x}, ${y}`).toBe(true);
+  });
+  it('keeps edge text off the locking area and slanted flap ends', () => {
+    const p = newProject(PROFILES[1]), g = getGeometry(p, 'rear');
+    for (const l of surfaceOf(p, 'rear').layers) {
+      const b = layerBounds(l);
+      for (const k of g.keepouts) expect(b.x < k.x + k.w && k.x < b.x + b.w && b.y < k.y + k.h && k.y < b.y + b.h, `${l.name} / ${k.name}`).toBe(false);
+    }
   });
   it.each(PROFILES.flatMap((p) => p.rears.map((r) => [r.name, r] as const)))('is consistent: %s', (_n, r) => {
     const b = pathBounds(r.outline);

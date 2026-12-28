@@ -19,9 +19,11 @@ To get the whole app as **one HTML file** that opens with a double-click and nee
 2. Export an **Outline test** on plain paper, cut it out and try it in your case.
 3. Only then print the artwork on photo paper.
 
-## Super Jewel Box measurements are provisional
+## Super Jewel Box
 
-The outer size, 152.4 × 131.2 mm, and the 121 × 120 mm booklet come from Digi Pres. The fold positions and corners are assumptions, and the hinge recesses and locking areas are not drawn. The app says so in the Case window and marks each measurement. To replace them, edit `src/profiles/sjb-standard.json` and raise `version`. Saved projects keep the measurements they were made with until you choose to update them.
+The back follows the Discpartner drawing for the Super Jewel Box King Size, new version (spec 5.019E, version 01.04), including the hinge recesses and locking area. A second supplier's cut path agrees within 0.2 mm. The 121 × 120 mm front comes from Digi Pres. Nobody has tried a print in a real case yet, so do an outline test first. Then tick the box in the Case window.
+
+Measurements live in `src/profiles`. Raise `version` when you change them. Saved projects keep the measurements they were made with until you choose to update them.
 
 ## Development
 

@@ -5,7 +5,7 @@ Numbers refer to section 8 of the specification. "Automated" means `npm run test
 | Test | Automated | Still open |
 |---|---|---|
 | 1 Physical dimensions | A4 size, trim and fold positions within 0.01 mm for both cases, identical at 25% and 200% zoom. Calibration lines are 100 mm. | Print the scale check and measure it. |
-| 2 Case fit | The exported outline equals the case data. Standard has two spines, SJB has four. | **Compare with the supplier's SJB drawing**, which has not been transcribed. Paper dummy in a real case. |
+| 2 Case fit | The exported outline equals the case data, which was transcribed from the cited drawing and cross-checked against a second supplier's vector file (within 0.2 mm). Standard has two spines, SJB has four. | **Paper dummy in a real Super Jewel Box:** hinges, latch and the reading direction of all four edges. |
 | 3 Layer independence | One photo twice with separate crops, logo above, reorder, lock, hide, undo, redo, original bytes unchanged | |
 | 4 Portable save | Opens in a clean browser profile with an identical project and PDF. An added font travels with it. | |
 | 5 Metadata | FLAC and MP3 with tracks 1, 10, 2, a missing title, Japanese tags, a damaged file and two covers. Only linked spines change. | |
@@ -24,4 +24,4 @@ Numbers refer to section 8 of the specification. "Automated" means `npm run test
 
 ## Next step
 
-Transcribe the cut path, hinge recesses and locking areas of one SJB drawing into `src/profiles/sjb-standard.json`, with its revision.
+Do the physical tests in the right-hand column and record the results here.

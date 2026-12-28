@@ -29,7 +29,7 @@ export function drawOutline(p: Painter, project: Project, i: Placed) {
       p.stroke(discRing(project.disc.inner, project.disc.outer), '#000000', 0.1, [1, 1]);
     } else p.stroke(g.trim, '#000000', 0.15);
     for (const f of g.folds) line(p, [f.x1, f.y1, f.x2, f.y2], [2, 1.5]);
-    for (const k of g.keepouts) p.stroke(rectPath(k.x, k.y, k.w, k.h), '#000000', 0.1, [0.5, 0.5]);
+    for (const k of g.keepouts) if (!k.cut) p.stroke(rectPath(k.x, k.y, k.w, k.h), '#000000', 0.1, [0.5, 0.5]);
     for (const r of g.regions) {
       const a = r.textAngle ?? 0;
       const w = a % 180 ? r.h : r.w, h = a % 180 ? r.w : r.h;
