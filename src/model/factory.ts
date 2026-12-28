@@ -1,0 +1,88 @@
+import { uid } from './album';
+import { getGeometry, PROFILES } from './geometry';
+import {
+  FORMAT_VERSION, type AlbumField, type AssetMeta, type BarcodeLayer, type CaseProfile, type ImageLayer, type Layer,
+  type Project, type Region, type ShapeLayer, type SurfaceId, type TextLayer, type TextStyle, type TracklistLayer,
+} from './types';
+
+const SURFACES: SurfaceId[] = ['front', 'booklet-outside', 'booklet-inside', 'rear', 'obi', 'disc'];
+export const solid = (color: string) => ({ type: 'solid', color }) as const;
+
+const base = (name: string, x: number, y: number, w: number, h: number, rot = 0) => ({
+  id: uid(), name, x, y, w, h, rot, flipX: false, flipY: false,
+  opacity: 1, blend: 'normal' as const, visible: true, locked: false,
+});
+
+const style = (size: number): TextStyle => ({
+  font: { family: 'Inter', weight: 400, italic: false }, size, tracking: 0, lineHeight: 1.25, align: 'left', fill: solid('#111111'),
+});
+
+export function newText(x: number, y: number, w: number, h: number, extra: Partial<TextLayer> = {}): TextLayer {
+  return { ...base('Text', x, y, w, h), ...style(14), type: 'text', text: 'Text', valign: 'top', vertical: false, ...extra };
+}
+
+export function newLinkedText(field: AlbumField, x: number, y: number, w: number, h: number, extra: Partial<TextLayer> = {}) {
+  return newText(x, y, w, h, { text: '', link: { fields: [field], separator: ' ', active: true }, ...extra });
+}
+
+export function newShape(type: ShapeLayer['type'], x: number, y: number, w: number, h: number): ShapeLayer {
+  const line = type === 'line';
+  return {
+    ...base({ rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line' }[type], x, y, w, line ? 1 : h), type, radius: 0,
+    fill: line ? null : solid('#d8432b'), ...(line ? { outline: { color: '#111111', width: 0.4 } } : {}),
+  };
+}
+
+export function newImage(asset: AssetMeta, x: number, y: number, w: number, h: number): ImageLayer {
+  return { ...base(asset.name.replace(/\.[^.]+$/, '') || 'Image', x, y, w, h), type: 'image', asset: asset.sha, crop: { fx: 0.5, fy: 0.5, zoom: 1 } };
+}
+
+export const newTracklist = (x: number, y: number, w: number, h: number): TracklistLayer => ({
+  ...base('Tracklist', x, y, w, h), ...style(9), lineHeight: 1.5, type: 'tracklist',
+  columns: 1, numbers: true, artists: false, durations: true,
+});
+
+export const newBarcode = (digits: string, x: number, y: number): BarcodeLayer =>
+  ({ ...base('Barcode', x, y, 37.29, 25.93), type: 'barcode', digits });
+
+/** Text for one case edge, sized to its region and turned so that its head points toward the front. */
+export function newEdgeText(r: Region): TextLayer {
+  const angle = r.textAngle ?? 90;
+  const upright = angle % 180 === 0;
+  const w = (upright ? r.w : r.h) - 6;
+  const h = (upright ? r.h : r.w) - 1.5;
+  return newText(r.x + r.w / 2 - w / 2, r.y + r.h / 2 - h / 2, w, h, {
+    name: r.name, rot: angle, edge: r.id, size: 8.5, lineHeight: 1.1, valign: 'middle', text: '',
+    link: { fields: ['artist', 'title', 'catalog'], separator: '  –  ', active: true },
+  });
+}
+
+export function edgeLayers(p: Project): Layer[] {
+  return getGeometry(p, 'rear').regions.filter((r) => r.kind === 'edge').map(newEdgeText);
+}
+
+export function newProject(profile: CaseProfile = PROFILES[0]): Project {
+  const p: Project = {
+    formatVersion: FORMAT_VERSION, id: uid(), name: 'Untitled album',
+    album: { artist: '', title: '', catalog: '', label: '', year: '', credits: '', copyright: '', tracks: [] },
+    profile, rearShape: profile.rears[0].id, bleed: profile.bleed,
+    frontMode: 'single', useObi: false, useDisc: true,
+    obi: { front: 40, spine: profile.spineThickness, back: 20, height: 120 },
+    disc: { inner: 23, outer: 118 },
+    surfaces: SURFACES.map((id) => ({ id, layers: [] })), assets: {}, fonts: [], fitConfirmed: false,
+  };
+  p.surfaces.find((s) => s.id === 'rear')!.layers = edgeLayers(p);
+  return p;
+}
+
+export const surfaceOf = (p: Project, id: SurfaceId) => p.surfaces.find((s) => s.id === id)!;
+
+export function* walk(layers: Layer[]): Generator<Layer> {
+  for (const l of layers) {
+    yield l;
+    if (l.type === 'group') yield* walk(l.children);
+  }
+}
+export function findLayer(layers: Layer[], id: string): Layer | undefined {
+  for (const l of walk(layers)) if (l.id === id) return l;
+}

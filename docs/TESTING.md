@@ -1,0 +1,27 @@
+# Acceptance tests
+
+Numbers refer to section 8 of the specification. "Automated" means `npm run test:e2e` in Chromium or `npm test`.
+
+| Test | Automated | Still open |
+|---|---|---|
+| 1 Physical dimensions | A4 size, trim and fold positions within 0.01 mm for both cases, identical at 25% and 200% zoom. Calibration lines are 100 mm. | Print the scale check and measure it. |
+| 2 Case fit | The exported outline equals the case data. Standard has two spines, SJB has four. | **Compare with the supplier's SJB drawing**, which has not been transcribed. Paper dummy in a real case. |
+| 3 Layer independence | One photo twice with separate crops, logo above, reorder, lock, hide, undo, redo, original bytes unchanged | |
+| 4 Portable save | Opens in a clean browser profile with an identical project and PDF. An added font travels with it. | |
+| 5 Metadata | FLAC and MP3 with tracks 1, 10, 2, a missing title, Japanese tags, a damaged file and two covers. Only linked spines change. | |
+| 6 Booklet and obi | Page order, folds, 「東京の夜。」 with Latin text, PDF compared with the screen | Two-sided print on a real printer |
+| 7 Disc mask | 1417 px PNG, transparent hole and edge, reversed diameters refused | Print on a disc |
+| 8 Export fidelity | Gradients, opacity, multiply, screen, overlay, shadow, colour adjustment and Japanese text compared in PDF.js. 127 ppi warning. | |
+| 9 Recovery | Reload after autosave, corrupt project refused, unreadable audio reported, no network requests | A full browser store has not been provoked |
+
+## Known limits
+
+- Tested in Chromium only. Edge uses the same engine. **Firefox has not been run.** There, Save downloads a new copy each time, because Firefox cannot write back to a chosen file.
+- SVG pictures become 600 ppi pixels in the PDF. Text, shapes, gradients and barcodes stay vector. Shadows are 300 ppi pixels.
+- Colours are sRGB. There is no CMYK or printer profile support.
+- Right-to-left scripts are not reordered within mixed lines.
+- Added fonts must be `.ttf` or `.otf`. A font whose license flags restrict embedding is not put in the project file, so other computers must add it again.
+
+## Next step
+
+Transcribe the cut path, hinge recesses and locking areas of one SJB drawing into `src/profiles/sjb-standard.json`, with its revision.

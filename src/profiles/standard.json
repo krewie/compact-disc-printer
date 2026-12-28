@@ -1,0 +1,57 @@
+{
+  "id": "standard", "version": 1, "name": "Standard jewel case", "status": "documented",
+  "statusNote": "Common template sizes. Cases vary by a few tenths of a millimetre, so test on plain paper first.",
+  "sources": [
+    { "supplier": "Pixanami", "url": "https://pixanami.com/tools/cd-jewel-case-insert-template", "revision": "",
+      "note": "120 x 120 mm front, 240 x 120 mm booklet, 150 x 118 mm tray card, 6.5 mm spines, 137 mm back." }
+  ],
+  "front": { "w": 120, "h": 120 }, "spineThickness": 10.4, "bleed": 3,
+  "rears": [
+    {
+      "id": "150x118", "name": "150 × 118 mm, 6.5 mm spines", "w": 150, "h": 118, "intricate": false,
+      "outline": [["M", 0, 0], ["L", 150, 0], ["L", 150, 118], ["L", 0, 118], ["Z"]],
+      "folds": [{ "x1": 6.5, "y1": 0, "x2": 6.5, "y2": 118 }, { "x1": 143.5, "y1": 0, "x2": 143.5, "y2": 118 }],
+      "regions": [
+        { "id": "panel", "name": "Back panel", "kind": "panel", "x": 6.5, "y": 0, "w": 137, "h": 118 },
+        { "id": "left", "name": "Left spine", "kind": "edge", "x": 0, "y": 0, "w": 6.5, "h": 118, "textAngle": -90 },
+        { "id": "right", "name": "Right spine", "kind": "edge", "x": 143.5, "y": 0, "w": 6.5, "h": 118, "textAngle": 90 }
+      ],
+      "keepouts": [],
+      "dimensions": [
+        { "name": "Flat size", "value": "150 × 118 mm", "status": "drawing" },
+        { "name": "Spines", "value": "6.5 mm each", "status": "drawing" },
+        { "name": "Back panel", "value": "137 mm wide", "status": "drawing" }
+      ]
+    },
+    {
+      "id": "151x118", "name": "151 × 118 mm, 6.5 mm spines", "w": 151, "h": 118, "intricate": false,
+      "outline": [["M", 0, 0], ["L", 151, 0], ["L", 151, 118], ["L", 0, 118], ["Z"]],
+      "folds": [{ "x1": 6.5, "y1": 0, "x2": 6.5, "y2": 118 }, { "x1": 144.5, "y1": 0, "x2": 144.5, "y2": 118 }],
+      "regions": [
+        { "id": "panel", "name": "Back panel", "kind": "panel", "x": 6.5, "y": 0, "w": 138, "h": 118 },
+        { "id": "left", "name": "Left spine", "kind": "edge", "x": 0, "y": 0, "w": 6.5, "h": 118, "textAngle": -90 },
+        { "id": "right", "name": "Right spine", "kind": "edge", "x": 144.5, "y": 0, "w": 6.5, "h": 118, "textAngle": 90 }
+      ],
+      "keepouts": [],
+      "dimensions": [
+        { "name": "Flat size", "value": "151 × 118 mm", "status": "convention" },
+        { "name": "Spines", "value": "6.5 mm each", "status": "convention" }
+      ]
+    },
+    {
+      "id": "149x117.5", "name": "149 × 117.5 mm, 6 mm spines", "w": 149, "h": 117.5, "intricate": false,
+      "outline": [["M", 0, 0], ["L", 149, 0], ["L", 149, 117.5], ["L", 0, 117.5], ["Z"]],
+      "folds": [{ "x1": 6, "y1": 0, "x2": 6, "y2": 117.5 }, { "x1": 143, "y1": 0, "x2": 143, "y2": 117.5 }],
+      "regions": [
+        { "id": "panel", "name": "Back panel", "kind": "panel", "x": 6, "y": 0, "w": 137, "h": 117.5 },
+        { "id": "left", "name": "Left spine", "kind": "edge", "x": 0, "y": 0, "w": 6, "h": 117.5, "textAngle": -90 },
+        { "id": "right", "name": "Right spine", "kind": "edge", "x": 143, "y": 0, "w": 6, "h": 117.5, "textAngle": 90 }
+      ],
+      "keepouts": [],
+      "dimensions": [
+        { "name": "Flat size", "value": "149 × 117.5 mm", "status": "convention" },
+        { "name": "Spines", "value": "6 mm each", "status": "convention" }
+      ]
+    }
+  ]
+}

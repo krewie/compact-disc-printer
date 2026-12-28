@@ -1,0 +1,183 @@
+{
+ "id": "sjb-standard",
+ "version": 1,
+ "name": "Super Jewel Box (SJB Standard)",
+ "status": "provisional",
+ "statusNote": "Only the outer size comes from a supplier. Folds, corners and flaps are assumed, and hinge recesses and locking areas are not drawn. Print the outline test and try it in your case before you use photo paper.",
+ "sources": [
+  {
+   "supplier": "Digi Pres",
+   "url": "https://digipres.eu/dg_content/uploads/2023/12/Inlay_Super-Jewel-Box.pdf",
+   "revision": "",
+   "note": "Outer size 152.4 x 131.2 mm. The cut path has not been transcribed. The hinge variant is not stated."
+  },
+  {
+   "supplier": "Digi Pres",
+   "url": "https://digipres.eu/dg_content/uploads/2023/12/booklet_Jewel-box_Super-Jewel-Box_121x120.pdf",
+   "revision": "",
+   "note": "Front booklet 121 x 120 mm."
+  }
+ ],
+ "front": {
+  "w": 121,
+  "h": 120
+ },
+ "spineThickness": 10.4,
+ "bleed": 3,
+ "rears": [
+  {
+   "id": "sjb-152.4x131.2",
+   "name": "152.4 × 131.2 mm, provisional",
+   "w": 152.4,
+   "h": 131.2,
+   "intricate": true,
+   "outline": [
+    ["M", 9.7, 0],
+    ["L", 142.7, 0],
+    ["C", 143.805, 0, 144.7, 0.895, 144.7, 2],
+    ["L", 144.7, 6.6],
+    ["L", 145.7, 6.6],
+    ["L", 145.7, 7.6],
+    ["L", 150.4, 7.6],
+    ["C", 151.505, 7.6, 152.4, 8.495, 152.4, 9.6],
+    ["L", 152.4, 121.6],
+    ["C", 152.4, 122.705, 151.505, 123.6, 150.4, 123.6],
+    ["L", 145.7, 123.6],
+    ["L", 145.7, 124.6],
+    ["L", 144.7, 124.6],
+    ["L", 144.7, 129.2],
+    ["C", 144.7, 130.305, 143.805, 131.2, 142.7, 131.2],
+    ["L", 9.7, 131.2],
+    ["C", 8.595, 131.2, 7.7, 130.305, 7.7, 129.2],
+    ["L", 7.7, 124.6],
+    ["L", 6.7, 124.6],
+    ["L", 6.7, 123.6],
+    ["L", 2, 123.6],
+    ["C", 0.895, 123.6, 0, 122.705, 0, 121.6],
+    ["L", 0, 9.6],
+    ["C", 0, 8.495, 0.895, 7.6, 2, 7.6],
+    ["L", 6.7, 7.6],
+    ["L", 6.7, 6.6],
+    ["L", 7.7, 6.6],
+    ["L", 7.7, 2],
+    ["C", 7.7, 0.895, 8.595, 0, 9.7, 0],
+    ["Z"]
+   ],
+   "folds": [
+    {
+     "x1": 6.7,
+     "y1": 7.6,
+     "x2": 6.7,
+     "y2": 123.6
+    },
+    {
+     "x1": 145.7,
+     "y1": 7.6,
+     "x2": 145.7,
+     "y2": 123.6
+    },
+    {
+     "x1": 7.7,
+     "y1": 6.6,
+     "x2": 144.7,
+     "y2": 6.6
+    },
+    {
+     "x1": 7.7,
+     "y1": 124.6,
+     "x2": 144.7,
+     "y2": 124.6
+    }
+   ],
+   "regions": [
+    {
+     "id": "panel",
+     "name": "Back panel",
+     "kind": "panel",
+     "x": 6.7,
+     "y": 6.6,
+     "w": 139,
+     "h": 118
+    },
+    {
+     "id": "left",
+     "name": "Left edge",
+     "kind": "edge",
+     "x": 0,
+     "y": 7.6,
+     "w": 6.7,
+     "h": 116,
+     "textAngle": -90
+    },
+    {
+     "id": "right",
+     "name": "Right edge",
+     "kind": "edge",
+     "x": 145.7,
+     "y": 7.6,
+     "w": 6.7,
+     "h": 116,
+     "textAngle": 90
+    },
+    {
+     "id": "top",
+     "name": "Top edge",
+     "kind": "edge",
+     "x": 7.7,
+     "y": 0,
+     "w": 137,
+     "h": 6.6,
+     "textAngle": 0
+    },
+    {
+     "id": "bottom",
+     "name": "Bottom edge",
+     "kind": "edge",
+     "x": 7.7,
+     "y": 124.6,
+     "w": 137,
+     "h": 6.6,
+     "textAngle": 180
+    }
+   ],
+   "keepouts": [],
+   "dimensions": [
+    {
+     "name": "Outer flat size",
+     "value": "152.4 × 131.2 mm",
+     "status": "drawing"
+    },
+    {
+     "name": "Side edges",
+     "value": "6.7 mm each",
+     "status": "assumed"
+    },
+    {
+     "name": "Top and bottom edges",
+     "value": "6.6 mm each",
+     "status": "assumed"
+    },
+    {
+     "name": "Back panel",
+     "value": "139 × 118 mm",
+     "status": "assumed"
+    },
+    {
+     "name": "Corners",
+     "value": "2 mm radius, 1 mm relief",
+     "status": "assumed"
+    },
+    {
+     "name": "Hinge recesses",
+     "value": "Not drawn",
+     "status": "assumed"
+    },
+    {
+     "name": "Locking areas",
+     "value": "Not drawn",
+     "status": "assumed"
+    }
+   ]
+  }
+ ]
+}
