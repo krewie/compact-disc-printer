@@ -11,7 +11,15 @@ You need [Node.js](https://nodejs.org) 20.19 or newer.
 
 Your browser opens with the app. After the first install it works offline.
 
-To get the whole app as **one HTML file** that opens with a double-click and needs no Node.js, run `npm run build:single` and take `dist-single/index.html`. It is about 31 MB, because it includes the fonts.
+To get the whole app as **one HTML file** that opens with a double-click and needs no Node.js, run `npm run build:single` and take `dist-single/index.html`. It is about 37 MB, because it includes the fonts.
+
+## Vaporwave tools
+
+- **Templates** (top bar): six styles that fill the cover, spines, back, obi and disc from the album details, with your own picture or a drawing. Undo brings the earlier design back.
+- **Kit** (left panel): gradient backgrounds, patterns such as grid floors, striped suns and skylines, old computer windows, obi details and invented label logos.
+- **Effects** (select a picture): VHS tape, colour shift, scanlines, dithering, halftone, grain and two-colour looks. The original picture is never changed.
+- **Type** (select a text): Japanese and pixel fonts, italic for any font, fullwidth letters, chrome and neon styles, and Shrink to fit.
+- **Album**: Japanese title, Japanese artist and price feed the obi.
 
 ## Print at the right size
 
@@ -37,6 +45,7 @@ Measurements live in `src/profiles`. Raise `version` when you change them. Saved
 
 - `src/profiles` holds case measurements as versioned data. `src/model/geometry.ts` is the only code that reads them.
 - `src/engine/scene.ts` draws the artwork through one interface with two outputs, screen and PDF, so both match.
+- `src/engine/patterns.ts` and `src/engine/effects.ts` hold the drawings and picture effects. Kit parts are in `src/model/kit.ts`, templates in `src/model/templates.ts`.
 - Text is shaped with HarfBuzz and exported as outlines.
 
-The bundled fonts (Inter, Oswald, Playfair Display, Space Mono, Noto Sans JP, Shippori Mincho) are under the SIL Open Font License.
+The bundled fonts (Inter, Oswald, Playfair Display, Space Mono, Orbitron, Press Start 2P, VT323, Monoton, Mr Dafoe, Pacifico, Noto Sans JP, Shippori Mincho, DotGothic16, Dela Gothic One, Reggae One, RocknRoll One, Rampart One, M PLUS Rounded 1c) are under the SIL Open Font License.

@@ -1,3 +1,4 @@
+import { PATTERNS } from '../engine/patterns';
 import { FORMAT_VERSION, type Project } from '../model/types';
 
 class Invalid extends Error {}
@@ -10,6 +11,7 @@ const number = (v: unknown, w: string, lo = -1e5, hi = 1e5) => (typeof v === 'nu
 const oneOf = (v: unknown, w: string, options: readonly unknown[]) => (options.includes(v) ? v : fail(w));
 const bool = (v: unknown, w: string) => (typeof v === 'boolean' ? v : fail(w));
 const colour = (v: unknown, w: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fail(w));
+const FIELDS = ['artist', 'title', 'catalog', 'label', 'year', 'credits', 'copyright', 'titleJp', 'artistJp', 'price'];
 const SHA = /^[0-9a-f]{64}$/;
 const sha = (v: unknown, w: string) => (typeof v === 'string' && SHA.test(v) ? v : fail(w));
 
@@ -25,6 +27,17 @@ function paint(v: unknown, w: string) {
     number(o.offset, w, 0, 1); colour(o.color, w);
     if (o.alpha !== undefined) number(o.alpha, w, 0, 1);
   }
+}
+
+function effects(v: unknown, w: string) {
+  const e = obj(v, w);
+  if (e.duotone !== undefined) { if (list(e.duotone, w, 2).length !== 2) fail(w); for (const c of e.duotone as unknown[]) colour(c, w); }
+  if (e.dither !== undefined) { const d = obj(e.dither, w); number(d.cells, w, 8, 2000); number(d.levels, w, 2, 32); }
+  if (e.halftone !== undefined) number(obj(e.halftone, w).cells, w, 8, 1000);
+  if (e.shift !== undefined) number(e.shift, w, -100, 100);
+  if (e.tape !== undefined) number(e.tape, w, 0, 1);
+  if (e.scanlines !== undefined) { const s = obj(e.scanlines, w); number(s.count, w, 8, 2000); number(s.amount, w, 0, 1); }
+  if (e.grain !== undefined) number(e.grain, w, 0, 1);
 }
 
 function layer(v: unknown, depth: number, ids: Set<string>) {
@@ -49,6 +62,7 @@ function layer(v: unknown, depth: number, ids: Set<string>) {
       const c = obj(l.crop, w);
       number(c.fx, w); number(c.fy, w); number(c.zoom, w, 1e-4, 1e4);
       if (l.adjust !== undefined) { const a = obj(l.adjust, w); for (const k of ['brightness', 'contrast', 'saturation']) number(a[k], w, -100, 200); }
+      if (l.effects !== undefined) effects(l.effects, w);
       break;
     }
     case 'text':
@@ -58,16 +72,20 @@ function layer(v: unknown, depth: number, ids: Set<string>) {
       number(l.size, w, 0.1, 2000); number(l.tracking, w); number(l.lineHeight, w, 0.1, 20);
       oneOf(l.align, w, ['left', 'center', 'right']);
       paint(l.fill, w);
+      for (const k of ['wide', 'fillInk']) if (l[k] !== undefined) bool(l[k], w);
       if (l.type === 'tracklist') { oneOf(l.columns, w, [1, 2]); for (const k of ['numbers', 'artists', 'durations'] as const) bool(l[k], w); break; }
       text(l.text, w); bool(l.vertical, w); oneOf(l.valign, w, ['top', 'middle', 'bottom']);
       if (l.link !== undefined) {
         const k = obj(l.link, w);
-        for (const x of list(k.fields, w, 20)) oneOf(x, w, ['artist', 'title', 'catalog', 'label', 'year', 'credits', 'copyright']);
+        for (const x of list(k.fields, w, 20)) oneOf(x, w, FIELDS);
+        if (k.first !== undefined) bool(k.first, w);
+        if (k.sample !== undefined) text(k.sample, w, 1000);
         text(k.separator, w, 100); bool(k.active, w);
       }
       break;
     }
     case 'rect': case 'ellipse': case 'line': if (l.fill !== null) paint(l.fill, w); number(l.radius, w, 0); break;
+    case 'pattern': oneOf(l.pattern, w, Object.keys(PATTERNS)); paint(l.fill, w); number(l.count, w, 1, 400); number(l.weight, w, 0, 50); break;
     case 'barcode': if (!/^\d{13}$/.test(text(l.digits, w, 13))) fail(w); break;
     default: fail(w);
   }
@@ -89,7 +107,9 @@ export function validateProject(v: unknown): Project {
   if ((p.formatVersion as number) > FORMAT_VERSION) throw new Invalid('This project was made with a newer version of the app. Update the app, then open it again.');
   text(p.id, 'the project id', 100); text(p.name, 'the project name', 1000);
   const a = obj(p.album, 'the album');
-  for (const k of ['artist', 'title', 'catalog', 'label', 'year', 'credits', 'copyright']) text(a[k], `album ${k}`);
+  // Version 1 had no Japanese names or price.
+  if ((p.formatVersion as number) < 2) { for (const k of ['titleJp', 'artistJp', 'price']) a[k] ??= ''; p.formatVersion = FORMAT_VERSION; }
+  for (const k of FIELDS) text(a[k], `album ${k}`);
   for (const t of list(a.tracks, 'the tracks')) {
     const o = obj(t, 'a track');
     text(o.id, 'a track', 100); number(o.disc, 'a disc number'); text(o.title, 'a track title'); text(o.artist, 'a track artist');

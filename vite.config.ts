@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -26,11 +28,24 @@ function singleFile(): Plugin {
   };
 }
 
+/** Puts fonts into the single file compressed, which halves them. `fonts.ts` unpacks them. */
+function packedFonts(): Plugin {
+  return {
+    name: 'packed-fonts',
+    enforce: 'pre',
+    load(id) {
+      if (!id.endsWith('.ttf?url')) return;
+      const data = gzipSync(readFileSync(id.slice(0, -4)), { level: 9 }).toString('base64');
+      return `export default "data:application/gzip;base64,${data}"`;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   return {
     base: './',
-    plugins: [react(), ...(single ? [singleFile()] : [])],
+    plugins: [react(), ...(single ? [packedFonts(), singleFile()] : [])],
     optimizeDeps: { exclude: ['harfbuzzjs'] },
     build: {
       target: 'esnext',

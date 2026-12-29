@@ -28,7 +28,7 @@ const addStops = (g: CanvasGradient, stops: GradientStop[]) => {
 };
 
 export type ImageSource = (l: ImageLayer) => CanvasImageSource | null;
-const fromPreview: ImageSource = (l) => previewImage(l.asset, l.adjust);
+const fromPreview: ImageSource = (l) => previewImage(l);
 
 export class CanvasPainter implements Painter {
   constructor(private g: CanvasRenderingContext2D, private source: ImageSource = fromPreview) {

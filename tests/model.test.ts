@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { checkDigit, eanModules, normalizeEan } from '../src/engine/ean13';
 import { pathBounds } from '../src/engine/path';
 import { layerBounds } from '../src/engine/scene';
+import { applyEffects, EFFECT_PRESETS } from '../src/engine/effects';
+import { patternPath, PATTERNS } from '../src/engine/patterns';
 import { breakUnits, verticalUnits } from '../src/engine/text';
 import { jpegInfo, discPixels, PT_PER_MM, withPixelDensity } from '../src/export/pdf';
 import { defaultOptions, externalMarks, planSheets } from '../src/export/plan';
 import { validateProject } from '../src/io/validate';
-import { formatDuration, linkedText, mergeTracks, parseDuration, parseNumber, parseTracklist, sortTracks } from '../src/model/album';
+import { displayText, formatDuration, fullwidth, linkedText, mergeTracks, parseDuration, parseNumber, parseTracklist, sortTracks } from '../src/model/album';
 import { newImage, newProject, newText, surfaceOf } from '../src/model/factory';
 import { discError, getGeometry, PROFILES } from '../src/model/geometry';
+import { kitPattern, LABELS, OBI_PARTS, PATTERN_KINDS, WINDOWS } from '../src/model/kit';
+import { buildTemplate, TEMPLATES } from '../src/model/templates';
 import { changeCase, setFrontMode } from '../src/model/migrate';
 import type { Track } from '../src/model/types';
 
@@ -124,6 +128,7 @@ describe('text breaking', () => {
   it('keeps Japanese punctuation off line starts and brackets off line ends', () => {
     expect(breakUnits('東京の夜。「港」')).toEqual(['東', '京', 'の', '夜。', '「港」']);
     expect(breakUnits('two words')).toEqual(['two ', 'words']);
+    expect(breakUnits('Ｎｅｏｎ\u3000夜店')).toEqual(['Ｎｅｏｎ', '\u3000', '夜', '店']);
   });
   it('orients vertical units', () => {
     expect(verticalUnits('夜。CD 12曲2026').map((u) => u.kind)).toEqual(['upright', 'upright', 'turned', 'turned', 'together', 'upright', 'turned']);
@@ -182,4 +187,60 @@ describe('files', () => {
     expect(new DataView(out.buffer).getUint32(41)).toBe(11811);
   });
   it('refuses to treat other data as JPEG', () => { expect(jpegInfo(new Uint8Array([1, 2, 3]))).toBeNull(); });
+});
+
+describe('vaporwave tools', () => {
+  it('writes fullwidth letters without touching Japanese', () => {
+    expect(fullwidth('Ab 1!夜')).toBe('Ａｂ\u3000１！夜');
+  });
+  it('shows the first filled field, or the sample', () => {
+    const l = newText(0, 0, 1, 1, { link: { fields: ['titleJp', 'title'], separator: ' ', active: true, first: true, sample: '見本' } });
+    const album = newProject().album;
+    expect(displayText(l, album)).toBe('見本');
+    expect(displayText(l, { ...album, title: 'Plaza' })).toBe('Plaza');
+    expect(displayText(l, { ...album, title: 'Plaza', titleJp: '広場' })).toBe('広場');
+  });
+  it('opens version 1 projects and fills in the new album fields', () => {
+    const old = JSON.parse(JSON.stringify(newProject()));
+    old.formatVersion = 1;
+    for (const k of ['titleJp', 'artistJp', 'price']) delete old.album[k];
+    expect(validateProject(old)).toMatchObject({ formatVersion: 2, album: { titleJp: '', artistJp: '', price: '' } });
+  });
+  it.each(PATTERN_KINDS)('draws %s inside its frame at both ends of its controls', (pattern) => {
+    const { count, weight } = PATTERNS[pattern];
+    for (const [c, t] of [[count?.[1] ?? 1, weight?.[1] ?? 1], [count?.[2] ?? 1, weight?.[2] ?? 1]]) {
+      const path = patternPath({ pattern, w: 60, h: 40, count: c, weight: t }), b = pathBounds(path);
+      expect(path.length).toBeGreaterThan(0);
+      expect(path.flat().every((v) => typeof v === 'string' || Number.isFinite(v))).toBe(true);
+      expect(Math.min(b.x, b.y)).toBeGreaterThan(-0.01);
+      expect(b.x + b.w).toBeLessThan(60.01); expect(b.y + b.h).toBeLessThan(40.01);
+    }
+  });
+  it('makes valid projects from every kit part and template', () => {
+    const a = { sha: 'a'.repeat(64), name: 'x.jpg', mime: 'image/jpeg', width: 10, height: 10, size: 1, library: false };
+    const check = (fill: (p: ReturnType<typeof newProject>) => void) => { const p = newProject(); fill(p); expect(() => validateProject(JSON.parse(JSON.stringify(p)))).not.toThrow(); };
+    check((p) => { surfaceOf(p, 'front').layers = [...PATTERN_KINDS.map(kitPattern), ...WINDOWS.map((w) => w.make()), ...OBI_PARTS.map((o) => o.make('#111111')), ...LABELS.map((o) => o.make('#111111'))]; });
+    for (const t of TEMPLATES) for (const mode of ['single', 'booklet'] as const) for (const picture of [null, a]) check((p) => {
+      p.useObi = true; p.frontMode = mode; if (picture) p.assets[a.sha] = a;
+      const made = buildTemplate(t, p, p.album, picture);
+      expect(Object.keys(made)).toHaveLength(4);
+      for (const [id, layers] of Object.entries(made)) surfaceOf(p, id as 'front').layers = layers;
+    });
+  });
+  it('keeps spine wording when a template is applied', () => {
+    const p = newProject(), left = surfaceOf(p, 'rear').layers[0];
+    if (left.type === 'text') { left.text = 'Mine'; left.link!.active = false; left.visible = false; }
+    const made = buildTemplate(TEMPLATES[0], p, p.album, null).rear!.filter((l) => l.type === 'text' && l.edge);
+    expect(made).toHaveLength(2);
+    expect(made[0]).toMatchObject({ text: 'Mine', edge: 'left', visible: false });
+  });
+  it.each(EFFECT_PRESETS)('$name gives the same picture every time and stays opaque', ({ effects }) => {
+    const make = (n: number) => { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) d.set([(i % n) * 255 / n, 90, (i / n) * 255 / n, 255], i * 4); applyEffects(d, n, n, effects); return d; };
+    const a = make(800);
+    expect(a).toEqual(make(800));
+    expect(a.every((v, i) => i % 4 !== 3 || v === 255)).toBe(true);
+    // The preview and the larger print version have the same overall tone.
+    const mean = (d: Uint8ClampedArray) => d.reduce((s, v) => s + v, 0) / d.length;
+    expect(Math.abs(mean(a) - mean(make(1200)))).toBeLessThan(4);
+  });
 });

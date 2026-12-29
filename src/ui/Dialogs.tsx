@@ -119,7 +119,7 @@ export function PreviewDialog() {
 }
 
 const MM = 2.6;
-function Assembled({ p }: { p: Project }) {
+export function Assembled({ p }: { p: Project }) {
   const front: SurfaceId = p.frontMode === 'booklet' ? 'booklet-outside' : 'front';
   const fw = p.profile.front.w, fh = p.profile.front.h;
   const rear = getGeometry(p, 'rear');
