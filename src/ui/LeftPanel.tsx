@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { thumbnail } from '../engine/assets';
 import { discTotals, displayText, FIELD_NAMES, formatDuration, linkedText, parseDuration, uid } from '../model/album';
-import { newBackLine, newEdgeText, surfaceOf } from '../model/factory';
+import { isPlain, newBackLine, newEdgeText, surfaceOf } from '../model/factory';
 import { activeSurfaces, discError, getGeometry, rearShape } from '../model/geometry';
 import type { AlbumField, Region, TextLayer, Track } from '../model/types';
-import { applyCase, applyFrontMode, edit, endGesture, live, placeImages, showSurface, toast, togglePiece, useStore } from '../state/store';
+import { applyCase, applyFrontMode, commit, edit, endGesture, live, placeImages, readable, showSurface, toast, togglePiece, useStore, withUsualTexts } from '../state/store';
 import { importToLibrary } from '../state/files';
 import { importTracks } from './ImportDialog';
 import { Check, FileButton, Icon, IconButton, Num, Section } from './controls';
@@ -98,14 +98,17 @@ function Edges() {
   const find = (id: string) => layers.find((l): l is TextLayer => l.type === 'text' && l.edge === id);
   const put = (id: string, f: (d: TextLayer) => void, isLive = false) => (isLive ? live : edit)((d) => { const l = surfaceOf(d, 'rear').layers.find((x) => x.id === id); if (l?.type === 'text') f(l); });
   const add = (r: Region) => edit((d) => {
-    // Looks like the texts already there, preferably one that is no longer in the starting colour.
     const texts = layers.filter((l): l is TextLayer => l.type === 'text' && !!l.edge);
-    const like = texts.find((l) => l.fill.type !== 'solid' || l.fill.color !== '#111111') ?? texts[0];
-    const fresh = r.kind === 'panel' ? newBackLine(r) : newEdgeText(r, g.keepouts);
+    const like = texts.find((l) => !isPlain(l));
+    const fresh = readable(r.kind === 'panel' ? newBackLine(r) : newEdgeText(r, g.keepouts), 'rear');
     surfaceOf(d, 'rear').layers.push({ ...fresh, ...(like ? { font: like.font, fill: like.fill } : {}) });
   });
+  const usual = withUsualTexts(p);
+  const differs = JSON.stringify(surfaceOf(usual, 'rear').layers) !== JSON.stringify(layers);
   return (
     <Section title={g.regions.length > 3 ? 'Case edges and back' : 'Spines and back'}>
+      {differs && <><button onClick={() => commit(withUsualTexts)}>Use the usual texts</button>
+        <p className="hint">Artist and title on every edge, artist and catalogue number on the back, all in a colour that can be read. Words you typed stay.</p></>}
       {[...g.regions].sort((a, b) => Number(a.kind === 'panel') - Number(b.kind === 'panel')).map((r) => {
         const back = r.kind === 'panel';
         const l = find(r.id);
@@ -114,7 +117,7 @@ function Edges() {
         return (
           <div className="edge" key={r.id} data-testid={`edge-${r.id}`}>
             <Check label={r.name} checked={l.visible} onChange={(v) => put(l.id, (d) => { d.visible = v; })} />
-            <input aria-label={`${r.name} text`} value={displayText(l, p.album)} placeholder={back ? 'Artist – Catalogue number' : 'Artist – Title – Catalogue number'}
+            <input aria-label={`${r.name} text`} value={displayText(l, p.album)} placeholder={back ? 'Artist – Catalogue number' : 'Artist – Title'}
               onChange={(e) => put(l.id, (d) => { d.text = e.target.value; if (d.link) d.link.active = false; }, true)} onBlur={endGesture} />
             <div className="row">
               {!back && <select aria-label={`${r.name} reading direction`} value={((l.rot - (r.textAngle ?? 0) + 360) % 360) === 180 ? 'flip' : 'normal'} onChange={(e) => put(l.id, (d) => { d.rot = (((r.textAngle ?? 0) + (e.target.value === 'flip' ? 180 : 0) + 180) % 360) - 180; })}>
@@ -122,8 +125,7 @@ function Edges() {
               </select>}
               <select aria-label={`${r.name} alignment`} value={l.align} onChange={(e) => put(l.id, (d) => { d.align = e.target.value as TextLayer['align']; })}><option value="left">Start</option><option value="center">Centre</option><option value="right">End</option></select>
             </div>
-            <small>{linked ? <>{l.link!.needs && !p.album[l.link!.needs].trim() ? `Appears once ${FIELD_NAMES[l.link!.needs].toLowerCase()} is filled in` : 'Linked to the album details'}
-              {!back && !l.link!.fields.includes('artist') && !l.link!.fields.includes('artistJp') && <>. <button className="link" onClick={() => put(l.id, (d) => { d.link!.fields.unshift('artist'); })}>Add the artist</button></>}</> : <>Edited by hand. {l.link && <button className="link" onClick={() => put(l.id, (d) => { d.link!.active = true; })}>Relink{linkedText(l.link, p.album) ? ` to “${linkedText(l.link, p.album).slice(0, 40)}”` : ''}</button>}</>}</small>
+            <small>{linked ? <>{l.link!.needs && !p.album[l.link!.needs].trim() ? `Appears once ${FIELD_NAMES[l.link!.needs].toLowerCase()} is filled in` : 'Linked to the album details'}</> : <>Edited by hand. {l.link && <button className="link" onClick={() => put(l.id, (d) => { d.link!.active = true; })}>Relink{linkedText(l.link, p.album) ? ` to “${linkedText(l.link, p.album).slice(0, 40)}”` : ''}</button>}</>}</small>
           </div>
         );
       })}

@@ -172,7 +172,7 @@ test('5. album import', async ({ page }) => {
   expect(JSON.stringify(p)).not.toContain('audio/');
 });
 
-test('the left edge and the back panel line fill in from the album', async ({ page }) => {
+test('edges and the back panel line fill in from the album and stay readable', async ({ page }) => {
   await start(page);
   await useCase(page, 'Super Jewel Box');
   await piece(page, 'Back and spines');
@@ -187,30 +187,54 @@ test('the left edge and the back panel line fill in from the album', async ({ pa
   const rear = async () => (await project(page)).surfaces.find((s: any) => s.id === 'rear').layers;
   // The first picture still fills the whole back, behind the generated texts.
   expect((await rear())[0]).toMatchObject({ type: 'image', x: -3, y: -3 });
-  const issues = await page.evaluate(async () => {
+  const issuesOf = () => page.evaluate(async () => {
     const { checkProject } = await import('/src/model/checks.ts' as string);
     return checkProject((await import('/src/state/store.ts' as string)).useStore.getState().project).filter((i: any) => i.surface === 'rear' && !/ppi/.test(i.text)).map((i: any) => i.text);
   });
-  expect(issues).toEqual([]);
+  expect(await issuesOf()).toEqual([]);
   const r = await comparePage(page, await exportPdf(page), 1);
   keepArt('back-line', r);
   expect(r.mean).toBeLessThan(3);
 
-  // A project from before: the line is missing and the left edge has no artist. Both are one click.
+  // A dark photo and a cover from an earlier version: widely spaced edges with the number, a black left edge, no back line.
   await page.evaluate(async () => {
-    const { edit } = await import('/src/state/store.ts' as string);
+    const load = (m: string) => import(/* @vite-ignore */ m);
+    const { addAsset, makeCanvas } = await load('/src/engine/assets.ts');
+    const { edit } = await load('/src/state/store.ts');
+    const c = makeCanvas(1870, 1620), g = c.getContext('2d')!;
+    g.fillStyle = '#222'; g.fillRect(0, 0, c.width, c.height);
+    const { meta } = await addAsset(await new Promise<Blob>((ok) => c.toBlob((x: Blob | null) => ok(x!))), 'dark.png');
     edit((p: any) => {
+      p.assets[meta.sha] = meta;
       const s = p.surfaces.find((x: any) => x.id === 'rear');
       s.layers = s.layers.filter((l: any) => l.edge !== 'panel');
-      for (const l of s.layers) if (l.edge === 'left') l.link.fields = ['title', 'catalog']; else if (l.edge) l.fill = { type: 'solid', color: '#aaaaaa' };
+      s.layers[0].asset = meta.sha;
+      for (const l of s.layers) if (l.edge) {
+        l.fill = { type: 'solid', color: l.edge === 'left' ? '#111111' : '#aaaaaa' };
+        l.tracking = l.edge === 'left' ? 0 : 500;
+        l.link.fields = l.edge === 'left' ? ['title', 'catalog'] : ['artist', 'title', 'catalog'];
+      }
     });
   });
-  await expect(page.getByLabel('Left edge text')).toHaveValue('Noir  –  LUX-017');
-  await page.getByTestId('edge-left').getByRole('button', { name: 'Add the artist' }).click();
-  await expect(page.getByLabel('Left edge text')).toHaveValue('Luxury Elite  –  Noir  –  LUX-017');
-  await page.getByRole('button', { name: 'Add artist and catalogue number' }).click();
+  const lines = () => page.evaluate(async () => {
+    const { layoutOf } = await import('/src/engine/scene.ts' as string);
+    const p = (await import('/src/state/store.ts' as string)).useStore.getState().project;
+    return p.surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge).map((l: any) => { const t = layoutOf(l, p.album); return [t.lines, t.overflow]; });
+  });
+  // Even before the wording changes, the spaced text stays on one line inside its edge.
+  expect(await lines()).toEqual(Array(4).fill([1, false]));
+  expect(await issuesOf()).toEqual([]);
+  await page.getByRole('button', { name: 'Use the usual texts' }).click();
+  await expect(page.getByRole('button', { name: 'Use the usual texts' })).toBeHidden();
+  for (const n of ['Left', 'Right', 'Top', 'Bottom']) await expect(page.getByLabel(`${n} edge text`)).toHaveValue('Luxury Elite  –  Noir');
   await expect(page.getByLabel('Back panel text')).toHaveValue('Luxury Elite – LUX-017');
-  expect((await rear()).at(-1)).toMatchObject({ edge: 'panel', fill: { color: '#aaaaaa' } });
+  expect((await rear()).filter((l: any) => l.edge).map((l: any) => l.fill.color)).toEqual(Array(5).fill('#aaaaaa'));
+  const after = await comparePage(page, await exportPdf(page), 1);
+  keepArt('usual-texts', after);
+  expect(after.mean).toBeLessThan(3);
+  // New text on the dark photo starts out white.
+  await page.locator('.addbar').getByRole('button', { name: 'Tracklist' }).click();
+  expect((await rear()).at(-1)).toMatchObject({ type: 'tracklist', fill: { color: '#ffffff' } });
 });
 
 test('6. booklet pages and a vertical Japanese obi', async ({ page }) => {

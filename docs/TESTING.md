@@ -8,7 +8,7 @@ Numbers refer to section 8 of the specification. "Automated" means `npm run test
 | 2 Case fit | The exported outline equals the case data, which was transcribed from the cited drawing and cross-checked against a second supplier's vector file (within 0.2 mm). Standard has two spines, SJB has four. | **Paper dummy in a real Super Jewel Box:** hinges, latch and the reading direction of all four edges. |
 | 3 Layer independence | One photo twice with separate crops, logo above, reorder, lock, hide, undo, redo, original bytes unchanged | |
 | 4 Portable save | Opens in a clean browser profile with an identical project and PDF. An added font travels with it. | |
-| 5 Metadata | FLAC and MP3 with tracks 1, 10, 2, a missing title, Japanese tags, a damaged file and two covers. Only linked spines change. The left edge and the back panel line fill in, and older projects keep their texts. | |
+| 5 Metadata | FLAC and MP3 with tracks 1, 10, 2, a missing title, Japanese tags, a damaged file and two covers. Only linked spines change. Edges and the back panel line fill in on one line each, readable on a dark photo. Older projects keep their wording until asked. | |
 | 6 Booklet and obi | Page order, folds, 「東京の夜。」 with Latin text, PDF compared with the screen | Two-sided print on a real printer |
 | 7 Disc mask | 1417 px PNG, transparent hole and edge, reversed diameters refused | Print on a disc |
 | 8 Export fidelity | Gradients, opacity, multiply, screen, overlay, shadow, colour adjustment and Japanese text compared in PDF.js. 127 ppi warning. | |

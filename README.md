@@ -23,7 +23,7 @@ To get the whole app as **one HTML file** that opens with a double-click and nee
 
 ## Spine and back texts
 
-Artist, title and catalogue number from the Album panel fill the case edges. The short left edge of a Super Jewel Box shows artist and title. The bottom left of the back shows artist and catalogue number once there is a catalogue number. Change, hide or relink each one under **Case edges and back** in the Album panel. Projects made before the back line existed open unchanged, with a button there to add it.
+Artist and title from the Album panel fill every case edge, on one line that shrinks when it is too long. The bottom left of the back shows artist and catalogue number once there is a catalogue number. Change, hide or relink each one under **Case edges and back** in the Album panel. Older projects keep their wording until you press **Use the usual texts** there. New text is white on a dark background picture.
 
 ## Print at the right size
 

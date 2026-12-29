@@ -276,7 +276,18 @@ export function layoutBlock(b: Block): TextLayout {
   return cached([font, size, tracking, lineHeight, align, text, w, h, valign, v], () => (v ? vertical : horizontal)(b, new Shaper(font)));
 }
 
-export const layoutText = (l: TextLayer, album: Album) => layoutBlock({ ...l, text: l.wide ? fullwidth(displayText(l, album)) : displayText(l, album) });
+const MIN_EDGE_SIZE = 4;
+export function layoutText(l: TextLayer, album: Album): TextLayout {
+  const words = displayText(l, album), b = { ...l, text: l.wide ? fullwidth(words) : words };
+  let t = layoutBlock(b);
+  if (!l.edge || l.vertical || words.includes('\n')) return t;
+  // A case edge has room for one line. Wide spacing closes up first, then the type gets smaller.
+  const tight = () => t.pending || (t.lines === 1 && !t.overflow);
+  for (const k of [0.75, 0.5, 0.25, 0]) if (!tight() && l.tracking > 0) t = layoutBlock({ ...b, tracking: l.tracking * k });
+  const tracking = Math.min(0, l.tracking);
+  for (let size = l.size; !tight() && size > MIN_EDGE_SIZE;) t = layoutBlock({ ...b, tracking, size: (size = Math.max(MIN_EDGE_SIZE, size * 0.95)) });
+  return t;
+}
 
 export function layoutTracklist(l: TracklistLayer, album: Album): TextLayout {
   const { font, size: pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, wide: full } = l;

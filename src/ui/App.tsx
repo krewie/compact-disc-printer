@@ -9,8 +9,7 @@ import { demoProject } from '../state/demo';
 import { importFonts, importImages, isFont, isImage, isProjectFile, openFile, saveFile } from '../state/files';
 import {
   addLayers, copySelected, currentLayers, deleteSelected, duplicateSelected, endCrop, endGesture, groupSelected, guard, live, nudge,
-  openDocument, pasteLayers, placeImages, redo, select, selectedLayers, showSurface, stepLayer, undo, ungroupSelected, useStore, type Guides,
-} from '../state/store';
+  openDocument, pasteLayers, placeImages, redo, select, selectedLayers, showSurface, stepLayer, undo, ungroupSelected, useStore, type Guides, readable } from '../state/store';
 import { FileButton, Icon, IconButton, Modal, Toasts } from './controls';
 import { CaseDialog, ExportDialog, PreviewDialog } from './Dialogs';
 import { importTracks, ImportDialog, PasteTracksDialog } from './ImportDialog';
@@ -25,7 +24,7 @@ const typing = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.
 function add(make: (x: number, y: number, w: number, h: number) => Layer, w: number, h: number) {
   const g = getGeometry(get().project, get().surface), c = viewCentre();
   const x = Math.min(g.w, Math.max(0, c.x)), y = Math.min(g.h, Math.max(0, c.y));
-  addLayers([make(x - w / 2, y - h / 2, w, h)]);
+  addLayers([readable(make(x - w / 2, y - h / 2, w, h))]);
 }
 
 function AddBar() {

@@ -1,5 +1,5 @@
 import type { Rect } from '../engine/path';
-import { edgeLayers, newBackLine, newBarcode, newImage, newLinkedText, newShape, newText, newTracklist, solid, surfaceOf, walk } from './factory';
+import { edgeLayers, newBackLine, isEarlierLink, newBarcode, newImage, newLinkedText, newShape, newText, newTracklist, solid, surfaceOf, walk } from './factory';
 import { bleedRect, getGeometry } from './geometry';
 import { box, font, gradient, groupOf, LABELS, messageBox, newPattern, priceBox, retroWindow, TEXT_STYLES } from './kit';
 import { shiftLayer } from './migrate';
@@ -283,7 +283,7 @@ export function buildTemplate(t: Template, p: Project, a: Album, picture: AssetM
   const old = surfaceOf(p, 'rear').layers.filter((l): l is TextLayer => l.type === 'text' && !!l.edge);
   const keep = (e: TextLayer): TextLayer => {
     const was = old.find((l) => l.edge === e.edge);
-    return { ...e, ...(was ? { text: was.text, link: was.link, rot: was.rot, visible: was.visible, align: was.align } : {}) };
+    return { ...e, ...(was ? { text: was.text, link: isEarlierLink(was) ? e.link : was.link, rot: was.rot, visible: was.visible, align: was.align } : {}) };
   };
   const edges = (edgeLayers(p) as TextLayer[]).map((e): TextLayer => ({ ...keep(e), ...t.edge }));
   const panel = getGeometry(p, 'rear').regions.find((r) => r.id === 'panel')!;

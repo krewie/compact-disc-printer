@@ -17,10 +17,8 @@ function refit(layers: Layer[], from: Geometry, to: Geometry): Layer[] {
   for (const l of layers) {
     if (l.type === 'text' && l.edge === 'panel') { out.push(shift(l, b.x - a.x, b.y + b.h - a.y - a.h)); continue; }
     if (l.type === 'text' && l.edge) {
-      const r = to.regions.find((e) => e.id === l.edge), was = from.regions.find((e) => e.id === l.edge);
-      // Only the usual wording changes with the length of the edge. A choice of other fields stays.
-      const usual = was && JSON.stringify(l.link) === JSON.stringify(newEdgeText(was, from.keepouts).link);
-      if (r) { const { x, y, w, h, rot, link, size } = newEdgeText(r, to.keepouts); out.push({ ...l, ...(l.link?.active ? { size, ...(usual ? { link } : {}) } : {}), x, y, w, h, rot: l.rot === rot || (l.rot + 180) % 360 === (rot + 360) % 360 ? l.rot : rot }); }
+      const r = to.regions.find((e) => e.id === l.edge);
+      if (r) { const { x, y, w, h, rot, size } = newEdgeText(r, to.keepouts); out.push({ ...l, ...(l.link?.active ? { size } : {}), x, y, w, h, rot: l.rot === rot || (l.rot + 180) % 360 === (rot + 360) % 360 ? l.rot : rot }); }
       continue;
     }
     const box = l.type === 'group' ? null : pathBounds(transformPath(rectPath(0, 0, l.w, l.h), boxMatrix(l)));

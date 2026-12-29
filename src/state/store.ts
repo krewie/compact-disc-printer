@@ -2,9 +2,10 @@ import { produce } from 'immer';
 import { create } from 'zustand';
 import { changeCase, setFrontMode, shiftLayer } from '../model/migrate';
 import { uid } from '../model/album';
-import { findLayer, newImage, newProject, surfaceOf, walk } from '../model/factory';
+import { findLayer, isPlain, newImage, newProject, PLAIN_INK, solid, surfaceOf, usualTexts, walk } from '../model/factory';
 import { activeSurfaces, bleedRect, getGeometry, regionWithBleed } from '../model/geometry';
 import type { AssetMeta, CaseProfile, Geometry, GroupLayer, ImageLayer, Layer, Project, SurfaceId } from '../model/types';
+import { imageTone } from '../engine/assets';
 import { layerBounds, unionBounds } from '../engine/scene';
 import { rotatePoint } from '../engine/path';
 
@@ -309,6 +310,17 @@ export function distribute(axis: 'x' | 'y') {
   });
 }
 
+/** White on a dark background picture, the usual near-black otherwise. */
+export function inkOn(p: Project, surface: SurfaceId): string {
+  const g = getGeometry(p, surface);
+  const back = surfaceOf(p, surface).layers.filter((l): l is ImageLayer => l.type === 'image' && l.visible && l.w >= g.w * 0.9 && l.h >= g.h * 0.9).pop();
+  return back && (imageTone(back) ?? 1) < 0.45 ? '#ffffff' : PLAIN_INK;
+}
+/** Gives text that still has the starting colour one that can be read on this piece. */
+export const readable = <T extends Layer>(l: T, surface = get().surface): T =>
+  ((l.type === 'text' || l.type === 'tracklist') && isPlain(l) ? { ...l, fill: solid(inkOn(get().project, surface)) } : l);
+export const withUsualTexts = (p: Project) => usualTexts(p, inkOn(p, 'rear'));
+
 // Images
 
 /** The first picture on an empty piece fills it to the bleed. Later ones arrive at a workable size. */
@@ -331,6 +343,7 @@ export function placeImages(metas: AssetMeta[], at?: { x: number; y: number }, s
     const stack = surfaceOf(p, surface).layers;
     // A background goes behind the edge text that is already there.
     layers.forEach((l, i) => { if (!hasArt && i === 0) stack.unshift(l); else stack.push(l); });
+    if (!hasArt && inkOn(p, surface) !== PLAIN_INK) for (const l of stack) if (l.type === 'text' && l.edge && isPlain(l)) l.fill = solid(inkOn(p, surface));
   });
   select(layers.map((l) => l.id), surface);
 }

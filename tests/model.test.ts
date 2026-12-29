@@ -10,7 +10,7 @@ import { jpegInfo, discPixels, PT_PER_MM, withPixelDensity } from '../src/export
 import { defaultOptions, externalMarks, planSheets } from '../src/export/plan';
 import { validateProject } from '../src/io/validate';
 import { displayText, formatDuration, fullwidth, linkedText, mergeTracks, parseDuration, parseNumber, parseTracklist, sortTracks } from '../src/model/album';
-import { newImage, newProject, newText, surfaceOf } from '../src/model/factory';
+import { newImage, newProject, newText, surfaceOf, usualTexts } from '../src/model/factory';
 import { discError, getGeometry, PROFILES } from '../src/model/geometry';
 import { kitPattern, LABELS, OBI_PARTS, PATTERN_KINDS, WINDOWS } from '../src/model/kit';
 import { buildTemplate, TEMPLATES } from '../src/model/templates';
@@ -76,14 +76,14 @@ describe('case changes', () => {
     expect(edges[0]).toMatchObject({ text: 'Mine', edge: 'left' });
     expect(surfaceOf(changeCase(s, PROFILES[0]), 'rear').layers).toHaveLength(3);
   });
-  it('fills in the short left edge and the back panel line from the album', () => {
+  it('fills in the edges and the back panel line from the album', () => {
     const album = { ...newProject().album, artist: 'Luxury Elite', title: 'Noir', catalog: 'LUX-017' };
     const texts = (p: ReturnType<typeof newProject>, a = album) => Object.fromEntries(surfaceOf(p, 'rear').layers.flatMap((l) => (l.type === 'text' ? [[l.edge, displayText(l, a)]] : [])));
-    const all = 'Luxury Elite  –  Noir  –  LUX-017';
-    const sjb = { left: 'Luxury Elite  –  Noir', right: all, top: all, bottom: all, panel: 'Luxury Elite – LUX-017' };
+    const edge = 'Luxury Elite  –  Noir', panel = 'Luxury Elite – LUX-017';
+    const sjb = { left: edge, right: edge, top: edge, bottom: edge, panel };
     expect(texts(newProject(PROFILES[1]))).toEqual(sjb);
     expect(texts(changeCase(newProject(), PROFILES[1]))).toEqual(sjb);
-    expect(texts(changeCase(newProject(PROFILES[1]), PROFILES[0]))).toEqual({ left: all, right: all, panel: sjb.panel });
+    expect(texts(changeCase(newProject(PROFILES[1]), PROFILES[0]))).toEqual({ left: edge, right: edge, panel });
     expect(texts(newProject(), { ...album, catalog: ' ' }).panel).toBe('');
   });
   it('keeps the back panel line at the same distance from the bottom left corner', () => {
@@ -104,6 +104,17 @@ describe('case changes', () => {
     const again = surfaceOf(changeCase(p, PROFILES[1]), 'rear').layers;
     expect(again).toHaveLength(6);
     expect(again.find((l) => l.id === left.id)).toMatchObject({ link: { fields: ['title', 'catalog'] } });
+    // Asked to, it takes today's wording. Hand-made labels and typed words stay.
+    const right = rear.layers.find((l) => l.type === 'text' && l.edge === 'right')!, top = rear.layers.find((l) => l.type === 'text' && l.edge === 'top')!;
+    if (right.type === 'text') right.fill = { type: 'solid', color: '#aaaaaa' };
+    if (top.type === 'text') { top.text = 'Mine'; top.link!.active = false; }
+    const usual = usualTexts(p, '#ffffff'), now = surfaceOf(usual, 'rear').layers;
+    expect(now).toHaveLength(7);
+    expect(now.slice(4, 6)).toEqual(rear.layers.slice(4, 6));
+    expect(now[0]).toMatchObject({ link: { fields: ['artist', 'title'] }, fill: { color: '#aaaaaa' } });
+    expect(now.find((l) => l.id === top.id)).toMatchObject({ text: 'Mine', link: { active: false } });
+    expect(now[6]).toMatchObject({ edge: 'panel', fill: { color: '#aaaaaa' } });
+    expect(usualTexts(usual, '#ffffff')).toEqual(usual);
   });
   it('resizes full backgrounds to the new bleed', () => {
     const p = newProject();
