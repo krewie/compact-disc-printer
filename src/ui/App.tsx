@@ -2,15 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { collectDrop, isAudio } from '../io/importAudio';
 import { normalizeEan } from '../engine/ean13';
 import { checkProject, effectivePpi } from '../model/checks';
-import { newBarcode, newLinkedText, newProject, newShape, newText, newTracklist } from '../model/factory';
+import { isGeneratedText, newBarcode, newLinkedText, newProject, newShape, newText, newTracklist, surfaceOf } from '../model/factory';
 import { getGeometry } from '../model/geometry';
 import type { Layer } from '../model/types';
 import { demoProject } from '../state/demo';
 import { importFonts, importImages, isFont, isImage, isProjectFile, openFile, saveFile } from '../state/files';
 import {
   addLayers, copySelected, currentLayers, deleteSelected, duplicateSelected, endCrop, endGesture, groupSelected, guard, live, nudge,
-  openDocument, pasteLayers, placeImages, redo, select, selectedLayers, showSurface, stepLayer, undo, ungroupSelected, useStore, type Guides,
-} from '../state/store';
+  openDocument, pasteLayers, placeImages, redo, select, selectedLayers, showSurface, stepLayer, undo, ungroupSelected, useStore, type Guides, readable, toast } from '../state/store';
 import { FileButton, Icon, IconButton, Modal, Toasts } from './controls';
 import { CaseDialog, ExportDialog, PreviewDialog } from './Dialogs';
 import { importTracks, ImportDialog, PasteTracksDialog } from './ImportDialog';
@@ -25,7 +24,14 @@ const typing = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.
 function add(make: (x: number, y: number, w: number, h: number) => Layer, w: number, h: number) {
   const g = getGeometry(get().project, get().surface), c = viewCentre();
   const x = Math.min(g.w, Math.max(0, c.x)), y = Math.min(g.h, Math.max(0, c.y));
-  addLayers([make(x - w / 2, y - h / 2, w, h)]);
+  addLayers([readable(make(x - w / 2, y - h / 2, w, h))]);
+}
+
+function addTracklist() {
+  const s = get(), old = surfaceOf(s.project, s.surface).layers.find((l) => l.type === 'tracklist');
+  // New projects have one on the back. A second would lie on top of it.
+  if (old && s.surface === 'rear') { select([old.id]); toast(s.project.album.tracks.length ? 'The back already has a tracklist. It is selected now.' : 'The back already has a tracklist. It fills in when you add tracks in the Album panel.'); return; }
+  add(newTracklist, Math.min(110, getGeometry(s.project, s.surface).w - 10), 70);
 }
 
 function AddBar() {
@@ -35,7 +41,7 @@ function AddBar() {
       <FileButton className="tool" multiple accept="image/jpeg,image/png,image/webp,image/svg+xml,.svg" onFiles={(f) => guard(importImages(f))}><Icon name="image" />Picture</FileButton>
       <button className="tool" onClick={() => { add((x, y, w, h) => newText(x, y, w, h), 60, 10); set({ editing: get().selection[surface]![0] }); }}><Icon name="text" />Text</button>
       <button className="tool" onClick={() => add((x, y, w, h) => newLinkedText('title', x, y, w, h, { name: 'Album title', size: 20, font: { family: 'Inter', weight: 700, italic: false } }), 80, 12)}><Icon name="text" />Album title</button>
-      <button className="tool" onClick={() => add(newTracklist, Math.min(110, getGeometry(get().project, surface).w - 10), 70)}><Icon name="tracks" />Tracklist</button>
+      <button className="tool" onClick={addTracklist}><Icon name="tracks" />Tracklist</button>
       <button className="tool" onClick={() => add((x, y, w, h) => newShape('rect', x, y, w, h), 40, 30)}><Icon name="rect" />Rectangle</button>
       <button className="tool" onClick={() => add((x, y, w, h) => newShape('ellipse', x, y, w, h), 30, 30)}><Icon name="ellipse" />Ellipse</button>
       <button className="tool" onClick={() => add((x, y, w) => newShape('line', x, y, w, 1), 50, 1)}><Icon name="line" />Line</button>
@@ -181,7 +187,7 @@ export function App() {
       }
     }));
   };
-  const empty = !Object.keys(project.assets).length && project.surfaces.every((s) => s.layers.every((l) => l.type === 'text' && l.edge));
+  const empty = !Object.keys(project.assets).length && project.surfaces.every((s) => s.layers.every(isGeneratedText));
   return (
     <div className="app" onDragOver={(e) => { if (ours(e)) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={drop}>
       <TopBar />

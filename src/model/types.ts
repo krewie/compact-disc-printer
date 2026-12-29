@@ -44,7 +44,7 @@ export interface ImageLayer extends LayerBase { type: 'image'; asset: string; cr
 
 export type AlbumField = 'artist' | 'title' | 'catalog' | 'label' | 'year' | 'credits' | 'copyright' | 'titleJp' | 'artistJp' | 'price';
 /** Joins its fields, or with `first` shows only the first one that is filled in. */
-export interface TextLink { fields: AlbumField[]; separator: string; active: boolean; first?: boolean; /** Shown while every field is empty. */ sample?: string }
+export interface TextLink { fields: AlbumField[]; separator: string; active: boolean; first?: boolean; /** Shows nothing until this field is filled in. */ needs?: AlbumField; /** Shown while every field is empty. */ sample?: string }
 export interface FontRef { family: string; weight: number; italic: boolean }
 export interface TextStyle {
   font: FontRef; size: number; tracking: number; lineHeight: number;
@@ -57,7 +57,7 @@ export interface TextStyle {
 export interface TextLayer extends LayerBase, TextStyle {
   type: 'text'; text: string; valign: 'top' | 'middle' | 'bottom'; vertical: boolean;
   link?: TextLink;
-  /** Set on generated edge text: the edge region that it belongs to. */
+  /** Set on generated text: the region of the back that it belongs to, an edge or `panel`. */
   edge?: string;
 }
 export interface TracklistLayer extends LayerBase, TextStyle {

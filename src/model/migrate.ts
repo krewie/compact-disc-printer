@@ -9,15 +9,22 @@ function shift(l: Layer, dx: number, dy: number): Layer {
 }
 export { shift as shiftLayer };
 
+/** True while an edge text still has the spacing and alignment that it was made with. */
+const asMade = (l: TextLayer, g: Geometry) => {
+  const r = g.regions.find((e) => e.id === l.edge), made = r && newEdgeText(r, g.keepouts);
+  return !!made && made.tracking === l.tracking && made.align === l.align;
+};
+
 function refit(layers: Layer[], from: Geometry, to: Geometry): Layer[] {
   const panel = (g: Geometry) => g.regions.find((r) => r.id === 'panel') ?? { x: 0, y: 0, w: g.w, h: g.h };
   const a = panel(from), b = panel(to);
   const dx = b.x + b.w / 2 - a.x - a.w / 2, dy = b.y + b.h / 2 - a.y - a.h / 2;
   const out: Layer[] = [];
   for (const l of layers) {
+    if (l.type === 'text' && l.edge === 'panel') { out.push(shift(l, b.x - a.x, b.y + b.h - a.y - a.h)); continue; }
     if (l.type === 'text' && l.edge) {
       const r = to.regions.find((e) => e.id === l.edge);
-      if (r) { const { x, y, w, h, rot, link, size } = newEdgeText(r, to.keepouts); out.push({ ...l, ...(l.link?.active ? { link, size } : {}), x, y, w, h, rot: l.rot === rot || (l.rot + 180) % 360 === (rot + 360) % 360 ? l.rot : rot }); }
+      if (r) { const { x, y, w, h, rot, size, tracking, align } = newEdgeText(r, to.keepouts); out.push({ ...l, ...(asMade(l, from) ? { tracking, align } : {}), ...(l.link?.active ? { size } : {}), x, y, w, h, rot: l.rot === rot || (l.rot + 180) % 360 === (rot + 360) % 360 ? l.rot : rot }); }
       continue;
     }
     const box = l.type === 'group' ? null : pathBounds(transformPath(rectPath(0, 0, l.w, l.h), boxMatrix(l)));
@@ -26,8 +33,8 @@ function refit(layers: Layer[], from: Geometry, to: Geometry): Layer[] {
     else out.push(shift(l, dx, dy));
   }
   // New edges look like the ones that are already there.
-  const like = layers.find((l): l is TextLayer => l.type === 'text' && !!l.edge);
-  const style = like && { font: like.font, tracking: like.tracking, lineHeight: like.lineHeight, align: like.align, fill: like.fill };
+  const like = layers.find((l): l is TextLayer => l.type === 'text' && !!l.edge && l.edge !== 'panel');
+  const style = like && { font: like.font, lineHeight: like.lineHeight, fill: like.fill, ...(asMade(like, from) ? {} : { tracking: like.tracking, align: like.align }) };
   for (const r of to.regions) if (r.kind === 'edge' && r.textAngle !== undefined && to.id === 'rear' && !from.regions.some((f) => f.id === r.id)) out.push({ ...newEdgeText(r, to.keepouts), ...style });
   return out;
 }

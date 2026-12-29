@@ -79,6 +79,7 @@ function layer(v: unknown, depth: number, ids: Set<string>) {
         const k = obj(l.link, w);
         for (const x of list(k.fields, w, 20)) oneOf(x, w, FIELDS);
         if (k.first !== undefined) bool(k.first, w);
+        if (k.needs !== undefined) oneOf(k.needs, w, FIELDS);
         if (k.sample !== undefined) text(k.sample, w, 1000);
         text(k.separator, w, 100); bool(k.active, w);
       }

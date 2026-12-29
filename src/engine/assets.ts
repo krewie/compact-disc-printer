@@ -125,6 +125,24 @@ export function previewImage(l: ImageLayer): CanvasImageSource | null {
   return c;
 }
 
+const tones = new Map<string, number>();
+/** Average brightness of a picture as it is shown, 0 to 1, or null when it is missing. */
+export function imageTone(l: ImageLayer): number | null {
+  const key = `${l.asset}|${lookKey(l)}`, known = tones.get(key);
+  if (known !== undefined) return known;
+  const src = previewImage(l);
+  if (!src) return null;
+  const n = 24, g = makeCanvas(n, n).getContext('2d')!;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, n, n);
+  g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, n, n);
+  const d = g.getImageData(0, 0, n, n).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  const tone = sum / (n * n * 255);
+  tones.set(key, tone);
+  return tone;
+}
+
 const thumbs = new Map<string, string>();
 export function thumbnail(sha: string): string {
   let t = thumbs.get(sha);

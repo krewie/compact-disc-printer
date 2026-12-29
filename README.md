@@ -21,6 +21,10 @@ To get the whole app as **one HTML file** that opens with a double-click and nee
 - **Type** (select a text): Japanese and pixel fonts, italic for any font, fullwidth letters, chrome and neon styles, and Shrink to fit.
 - **Album**: Japanese title, Japanese artist and price feed the obi.
 
+## Spine and back texts
+
+Artist and title from the Album panel fill every case edge, on one line that shrinks when it is too long. Tracks fill a two-column list on the back. The bottom left of the back shows artist and catalogue number once there is a catalogue number. Change, hide or relink each one under **Case edges and back** in the Album panel. Older projects keep their wording until you press **Use the usual texts** there. New text is white on a dark background picture.
+
 ## Print at the right size
 
 1. Choose Export, then **Scale check**. Print it at **Actual size / 100%** with Fit to page off, and measure both 100 mm lines.

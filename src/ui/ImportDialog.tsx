@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { thumbnail } from '../engine/assets';
 import { isAudio, readAudio, type AudioImport } from '../io/importAudio';
 import { formatDuration, mergeTracks, parseTracklist } from '../model/album';
-import { newTracklist, surfaceOf, walk } from '../model/factory';
+import { newBackTracklist, surfaceOf, walk } from '../model/factory';
 import { getGeometry } from '../model/geometry';
 import type { Album } from '../model/types';
 import { edit, guard, placeImages, showSurface, toast, useStore } from '../state/store';
@@ -37,7 +37,7 @@ export function ImportDialog() {
       for (const c of result.covers) p.assets[c.sha] ??= c;
       if (addList && !hasList) {
         const r = getGeometry(p, 'rear').regions.find((q) => q.id === 'panel')!;
-        surfaceOf(p, 'rear').layers.push(newTracklist(r.x + 8, r.y + 8, r.w - 16, r.h - 40));
+        surfaceOf(p, 'rear').layers.push(newBackTracklist(r));
       }
     });
     const chosen = result.covers.find((c) => c.sha === cover);
