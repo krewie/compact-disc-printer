@@ -21,6 +21,10 @@ To get the whole app as **one HTML file** that opens with a double-click and nee
 - **Type** (select a text): Japanese and pixel fonts, italic for any font, fullwidth letters, chrome and neon styles, and Shrink to fit.
 - **Album**: Japanese title, Japanese artist and price feed the obi.
 
+## Spine and back texts
+
+Artist, title and catalogue number from the Album panel fill the case edges. The short left edge of a Super Jewel Box shows artist and title. The bottom left of the back shows artist and catalogue number once there is a catalogue number. Change, hide or relink each one under **Case edges and back** in the Album panel. Projects made before the back line existed open unchanged, with a button there to add it.
+
 ## Print at the right size
 
 1. Choose Export, then **Scale check**. Print it at **Actual size / 100%** with Fit to page off, and measure both 100 mm lines.

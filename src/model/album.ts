@@ -9,6 +9,7 @@ export const FIELD_NAMES: Record<AlbumField, string> = {
 };
 
 export const linkedText = (link: TextLink, album: Album) => {
+  if (link.needs && !album[link.needs].trim()) return link.sample || '';
   const filled = link.fields.map((f) => album[f].trim()).filter(Boolean);
   return (link.first ? filled[0] : filled.join(link.separator)) || link.sample || '';
 };

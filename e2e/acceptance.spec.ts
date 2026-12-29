@@ -50,9 +50,9 @@ test('1. calibration lines are 100 mm', async ({ page }) => {
 
 test('2. the outline test reproduces the case data and standard mode has two spines', async ({ page }) => {
   await start(page);
-  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers).toHaveLength(2);
+  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge !== 'panel')).toHaveLength(2);
   await useCase(page, 'Super Jewel Box');
-  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers).toHaveLength(4);
+  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge !== 'panel')).toHaveLength(4);
   await expect(page.getByRole('button', { name: /to check/ })).toBeVisible();
   const [p] = await readPdf(await exportPdf(page, async (d) => { await d.getByRole('radio', { name: /Outline test/ }).check(); await d.getByLabel('Front').uncheck(); }));
   const drawn = [...p.lines.flatMap((l) => [[l[0], l[1]], [l[2], l[3]]]), ...p.curves];
@@ -170,6 +170,47 @@ test('5. album import', async ({ page }) => {
   await expect(page.getByLabel('Right spine text')).toHaveValue(/Changed/);
   p = await project(page);
   expect(JSON.stringify(p)).not.toContain('audio/');
+});
+
+test('the left edge and the back panel line fill in from the album', async ({ page }) => {
+  await start(page);
+  await useCase(page, 'Super Jewel Box');
+  await piece(page, 'Back and spines');
+  await page.locator('.addbar input[type=file]').setInputFiles(fixture('cover-a.png'));
+  await page.getByRole('tab', { name: 'Album' }).click();
+  await page.getByLabel('Artist', { exact: true }).first().fill('Luxury Elite');
+  await page.getByLabel('Title', { exact: true }).first().fill('Noir');
+  await expect(page.getByTestId('edge-panel')).toContainText('Appears once catalogue number is filled in');
+  await page.getByLabel('Catalogue number', { exact: true }).fill('LUX-017');
+  await expect(page.getByLabel('Left edge text')).toHaveValue('Luxury Elite  –  Noir');
+  await expect(page.getByLabel('Back panel text')).toHaveValue('Luxury Elite – LUX-017');
+  const rear = async () => (await project(page)).surfaces.find((s: any) => s.id === 'rear').layers;
+  // The first picture still fills the whole back, behind the generated texts.
+  expect((await rear())[0]).toMatchObject({ type: 'image', x: -3, y: -3 });
+  const issues = await page.evaluate(async () => {
+    const { checkProject } = await import('/src/model/checks.ts' as string);
+    return checkProject((await import('/src/state/store.ts' as string)).useStore.getState().project).filter((i: any) => i.surface === 'rear' && !/ppi/.test(i.text)).map((i: any) => i.text);
+  });
+  expect(issues).toEqual([]);
+  const r = await comparePage(page, await exportPdf(page), 1);
+  keepArt('back-line', r);
+  expect(r.mean).toBeLessThan(3);
+
+  // A project from before: the line is missing and the left edge has no artist. Both are one click.
+  await page.evaluate(async () => {
+    const { edit } = await import('/src/state/store.ts' as string);
+    edit((p: any) => {
+      const s = p.surfaces.find((x: any) => x.id === 'rear');
+      s.layers = s.layers.filter((l: any) => l.edge !== 'panel');
+      for (const l of s.layers) if (l.edge === 'left') l.link.fields = ['title', 'catalog']; else if (l.edge) l.fill = { type: 'solid', color: '#aaaaaa' };
+    });
+  });
+  await expect(page.getByLabel('Left edge text')).toHaveValue('Noir  –  LUX-017');
+  await page.getByTestId('edge-left').getByRole('button', { name: 'Add the artist' }).click();
+  await expect(page.getByLabel('Left edge text')).toHaveValue('Luxury Elite  –  Noir  –  LUX-017');
+  await page.getByRole('button', { name: 'Add artist and catalogue number' }).click();
+  await expect(page.getByLabel('Back panel text')).toHaveValue('Luxury Elite – LUX-017');
+  expect((await rear()).at(-1)).toMatchObject({ edge: 'panel', fill: { color: '#aaaaaa' } });
 });
 
 test('6. booklet pages and a vertical Japanese obi', async ({ page }) => {

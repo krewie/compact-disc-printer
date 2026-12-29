@@ -71,10 +71,39 @@ describe('case changes', () => {
     const before = structuredClone(p);
     const s = changeCase(p, PROFILES[1]);
     expect(p).toEqual(before);
-    const edges = surfaceOf(s, 'rear').layers.filter((l) => l.type === 'text' && l.edge);
+    const edges = surfaceOf(s, 'rear').layers.filter((l) => l.type === 'text' && l.edge && l.edge !== 'panel');
     expect(edges).toHaveLength(4);
     expect(edges[0]).toMatchObject({ text: 'Mine', edge: 'left' });
-    expect(surfaceOf(changeCase(s, PROFILES[0]), 'rear').layers).toHaveLength(2);
+    expect(surfaceOf(changeCase(s, PROFILES[0]), 'rear').layers).toHaveLength(3);
+  });
+  it('fills in the short left edge and the back panel line from the album', () => {
+    const album = { ...newProject().album, artist: 'Luxury Elite', title: 'Noir', catalog: 'LUX-017' };
+    const texts = (p: ReturnType<typeof newProject>, a = album) => Object.fromEntries(surfaceOf(p, 'rear').layers.flatMap((l) => (l.type === 'text' ? [[l.edge, displayText(l, a)]] : [])));
+    const all = 'Luxury Elite  –  Noir  –  LUX-017';
+    const sjb = { left: 'Luxury Elite  –  Noir', right: all, top: all, bottom: all, panel: 'Luxury Elite – LUX-017' };
+    expect(texts(newProject(PROFILES[1]))).toEqual(sjb);
+    expect(texts(changeCase(newProject(), PROFILES[1]))).toEqual(sjb);
+    expect(texts(changeCase(newProject(PROFILES[1]), PROFILES[0]))).toEqual({ left: all, right: all, panel: sjb.panel });
+    expect(texts(newProject(), { ...album, catalog: ' ' }).panel).toBe('');
+  });
+  it('keeps the back panel line at the same distance from the bottom left corner', () => {
+    const corner = (p: ReturnType<typeof newProject>) => {
+      const r = getGeometry(p, 'rear').regions.find((x) => x.id === 'panel')!, l = surfaceOf(p, 'rear').layers.find((x) => x.type === 'text' && x.edge === 'panel')!;
+      return [l.x - r.x, r.y + r.h - l.y].map((v) => +v.toFixed(3));
+    };
+    expect(corner(changeCase(newProject(), PROFILES[1]))).toEqual(corner(newProject()));
+  });
+  it('leaves a project from before the back panel line as it was', () => {
+    const p = newProject(PROFILES[1]), rear = surfaceOf(p, 'rear');
+    rear.layers = rear.layers.filter((l) => l.type === 'text' && l.edge !== 'panel');
+    const left = rear.layers.find((l) => l.type === 'text' && l.edge === 'left')!;
+    if (left.type === 'text') left.link!.fields = ['title', 'catalog'];
+    rear.layers.push(newText(1, 80, 5, 36, { text: 'Luxury Elite - Noir' }), newText(14, 115, 40, 6, { text: 'Luxury Elite - LUX-017' }));
+    const file = JSON.parse(JSON.stringify(p));
+    expect(validateProject(structuredClone(file))).toEqual(file);
+    const again = surfaceOf(changeCase(p, PROFILES[1]), 'rear').layers;
+    expect(again).toHaveLength(6);
+    expect(again.find((l) => l.id === left.id)).toMatchObject({ link: { fields: ['title', 'catalog'] } });
   });
   it('resizes full backgrounds to the new bleed', () => {
     const p = newProject();
@@ -230,7 +259,7 @@ describe('vaporwave tools', () => {
   it('keeps spine wording when a template is applied', () => {
     const p = newProject(), left = surfaceOf(p, 'rear').layers[0];
     if (left.type === 'text') { left.text = 'Mine'; left.link!.active = false; left.visible = false; }
-    const made = buildTemplate(TEMPLATES[0], p, p.album, null).rear!.filter((l) => l.type === 'text' && l.edge);
+    const made = buildTemplate(TEMPLATES[0], p, p.album, null).rear!.filter((l) => l.type === 'text' && l.edge && l.edge !== 'panel');
     expect(made).toHaveLength(2);
     expect(made[0]).toMatchObject({ text: 'Mine', edge: 'left', visible: false });
   });

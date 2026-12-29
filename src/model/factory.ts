@@ -70,7 +70,15 @@ export function newEdgeText(region: Region, keepouts: Keepout[] = []): TextLayer
   const h = (upright ? r.h : r.w) - (Math.min(r.w, r.h) < 6 ? 1 : 1.5);
   return newText(r.x + r.w / 2 - w / 2, r.y + r.h / 2 - h / 2, w, h, {
     name: r.name, rot: angle, edge: r.id, size: short ? 7 : 8.5, lineHeight: 1.1, valign: 'middle', text: '',
-    link: { fields: short ? ['title', 'catalog'] : ['artist', 'title', 'catalog'], separator: '  –  ', active: true },
+    link: { fields: short ? ['artist', 'title'] : ['artist', 'title', 'catalog'], separator: '  –  ', active: true },
+  });
+}
+
+/** Artist and catalogue number at the bottom left of the back panel. */
+export function newBackLine(panel: Region): TextLayer {
+  return newText(panel.x + 7, panel.y + panel.h - 11.6, 90, 6, {
+    name: 'Catalogue line', edge: panel.id, size: 10, lineHeight: 1.1, valign: 'middle', text: '',
+    link: { fields: ['artist', 'catalog'], separator: ' – ', active: true, needs: 'catalog' },
   });
 }
 
@@ -89,7 +97,7 @@ export function newProject(profile: CaseProfile = PROFILES[0]): Project {
     disc: { inner: 23, outer: 118 },
     surfaces: SURFACES.map((id) => ({ id, layers: [] })), assets: {}, fonts: [], fitConfirmed: false,
   };
-  p.surfaces.find((s) => s.id === 'rear')!.layers = edgeLayers(p);
+  p.surfaces.find((s) => s.id === 'rear')!.layers = [...edgeLayers(p), newBackLine(getGeometry(p, 'rear').regions.find((r) => r.kind === 'panel')!)];
   return p;
 }
 
