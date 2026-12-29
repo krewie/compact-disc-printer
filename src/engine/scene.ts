@@ -3,6 +3,7 @@ import { surfaceOf } from '../model/factory';
 import type { Album, Blend, Geometry, ImageLayer, Layer, Paint, Project, Shadow, SurfaceId } from '../model/types';
 import { eanBars, EAN_TOTAL_MODULES } from './ean13';
 import { boxMatrix, ellipsePath, pathBounds, rectPath, roundRectPath, transformPath, type Matrix, type Path, type Rect } from './path';
+import { patternPath } from './patterns';
 import { layoutBlock, layoutText, layoutTracklist, PT, type TextLayout } from './text';
 
 /** Drawing operations shared by the screen and the PDF, so both come from the same scene. Units are mm. */
@@ -88,7 +89,14 @@ function drawContent(p: Painter, l: Layer, project: Project, g: Geometry) {
       const t = layoutOf(l, project.album)!;
       // Twice the width, because the fill covers the inner half of the stroke.
       if (l.outline) p.stroke(t.path, l.outline.color, l.outline.width * 2);
-      p.fill(t.path, l.fill, frame);
+      if (l.fillInk && l.fill.type !== 'solid') for (const part of t.parts ?? [t.path]) p.fill(part, l.fill, pathBounds(part));
+      else p.fill(t.path, l.fill, frame);
+      break;
+    }
+    case 'pattern': {
+      const path = patternPath(l);
+      p.fill(path, l.fill, frame);
+      if (l.outline) p.stroke(path, l.outline.color, l.outline.width);
       break;
     }
     case 'barcode':

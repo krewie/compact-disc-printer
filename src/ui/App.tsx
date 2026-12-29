@@ -16,6 +16,7 @@ import { CaseDialog, ExportDialog, PreviewDialog } from './Dialogs';
 import { importTracks, ImportDialog, PasteTracksDialog } from './ImportDialog';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
+import { TemplatesDialog } from './TemplatesDialog';
 import { clientToMm, CSS_MM, Stage, viewCentre, zoomFit, zoomTo } from './Stage';
 
 const set = useStore.setState, get = useStore.getState;
@@ -71,6 +72,7 @@ function TopBar() {
       <input className="title" aria-label="Project name" value={s.project.name} onChange={(e) => live((p) => { p.name = e.target.value; })} onBlur={endGesture} />
       <span className={`save ${s.saveState}`} title={s.saveError || 'Kept in this browser. Use Save for a file you can move or back up.'}>{save}</span>
       <button onClick={() => set({ dialog: 'case' })}>Case: {s.project.profile.name}</button>
+      <button onClick={() => { endGesture(); set({ dialog: 'templates' }); }}>Templates</button>
       <button onClick={() => { endGesture(); set({ dialog: 'preview' }); }}>Preview</button>
       <button className="primary" onClick={() => { endGesture(); set({ dialog: 'export' }); }}>Export</button>
       {fresh && <Modal title="New project" onClose={() => setFresh(false)} footer={<><button onClick={() => setFresh(false)}>Cancel</button><button onClick={() => guard(demoProject().then(start))}>Open the example</button><button className="primary" onClick={() => start(newProject())}>Start empty</button></>}>
@@ -188,7 +190,7 @@ export function App() {
         <AddBar />
         <div className={`stage-wrap${over ? ' over' : ''}`}>
           <Stage key="stage" />
-          {empty && surface !== 'rear' && <div className="welcome"><p><b>Drop a picture or an album folder here.</b></p><p>Or <button className="link" onClick={() => guard(demoProject().then(openDocument))}>open the example project</button>.</p></div>}
+          {empty && surface !== 'rear' && <div className="welcome"><p><b>Drop a picture or an album folder here.</b></p><p>Or <button className="link" onClick={() => set({ dialog: 'templates' })}>start from a template</button>, or <button className="link" onClick={() => guard(demoProject().then(openDocument))}>open the example project</button>.</p></div>}
           {eyedropper && <div className="tip">Click a colour on the canvas. Press Esc to stop.</div>}
         </div>
       </main>
@@ -198,6 +200,7 @@ export function App() {
       {dialog === 'export' && <ExportDialog />}
       {dialog === 'preview' && <PreviewDialog />}
       {dialog === 'case' && <CaseDialog />}
+      {dialog === 'templates' && <TemplatesDialog />}
       {dialog === 'import' && <ImportDialog />}
       {dialog === 'paste-tracks' && <PasteTracksDialog />}
     </div>

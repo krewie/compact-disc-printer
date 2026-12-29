@@ -1,6 +1,6 @@
 import type { Path, Rect } from '../engine/path';
 
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export type SurfaceId = 'front' | 'booklet-outside' | 'booklet-inside' | 'rear' | 'obi' | 'disc';
 export type Blend = 'normal' | 'multiply' | 'screen' | 'overlay';
@@ -26,14 +26,33 @@ interface LayerBase {
 /** The point (fx, fy) of the source, as fractions, sits at the frame centre. zoom 1 just covers the frame. */
 export interface Crop { fx: number; fy: number; zoom: number }
 export interface Adjust { brightness: number; contrast: number; saturation: number }
-export interface ImageLayer extends LayerBase { type: 'image'; asset: string; crop: Crop; adjust?: Adjust }
+/** Sizes are relative to the picture's longest side, so the preview and the print look the same. */
+export interface Effects {
+  /** Two colours, for the shadows and the highlights. */
+  duotone?: [string, string];
+  /** `cells` pixels along the longest side, each in one of `levels` steps per colour. */
+  dither?: { cells: number; levels: number };
+  halftone?: { cells: number };
+  /** Red and blue pulled apart, in thousandths of the longest side. */
+  shift?: number;
+  /** Video tape wear, 0 to 1. */
+  tape?: number;
+  scanlines?: { count: number; amount: number };
+  grain?: number;
+}
+export interface ImageLayer extends LayerBase { type: 'image'; asset: string; crop: Crop; adjust?: Adjust; effects?: Effects }
 
-export type AlbumField = 'artist' | 'title' | 'catalog' | 'label' | 'year' | 'credits' | 'copyright';
-export interface TextLink { fields: AlbumField[]; separator: string; active: boolean }
+export type AlbumField = 'artist' | 'title' | 'catalog' | 'label' | 'year' | 'credits' | 'copyright' | 'titleJp' | 'artistJp' | 'price';
+/** Joins its fields, or with `first` shows only the first one that is filled in. */
+export interface TextLink { fields: AlbumField[]; separator: string; active: boolean; first?: boolean; /** Shown while every field is empty. */ sample?: string }
 export interface FontRef { family: string; weight: number; italic: boolean }
 export interface TextStyle {
   font: FontRef; size: number; tracking: number; lineHeight: number;
   align: 'left' | 'center' | 'right'; fill: Paint;
+  /** Draws Latin letters and digits in their fullwidth forms. */
+  wide?: boolean;
+  /** Stretches a gradient over the letters instead of the whole frame. */
+  fillInk?: boolean;
 }
 export interface TextLayer extends LayerBase, TextStyle {
   type: 'text'; text: string; valign: 'top' | 'middle' | 'bottom'; vertical: boolean;
@@ -46,8 +65,11 @@ export interface TracklistLayer extends LayerBase, TextStyle {
 }
 export interface ShapeLayer extends LayerBase { type: 'rect' | 'ellipse' | 'line'; fill: Paint | null; radius: number }
 export interface BarcodeLayer extends LayerBase { type: 'barcode'; digits: string }
+export type PatternKind = 'floor' | 'checker' | 'grid' | 'tiles' | 'sun' | 'lines' | 'dots' | 'stars' | 'triangle' | 'zigzag' | 'palm' | 'column' | 'city';
+/** A generated vector drawing. `count` and `weight` mean what `PATTERNS` says for each kind. */
+export interface PatternLayer extends LayerBase { type: 'pattern'; pattern: PatternKind; fill: Paint; count: number; weight: number }
 export interface GroupLayer extends LayerBase { type: 'group'; children: Layer[] }
-export type Layer = ImageLayer | TextLayer | TracklistLayer | ShapeLayer | BarcodeLayer | GroupLayer;
+export type Layer = ImageLayer | TextLayer | TracklistLayer | ShapeLayer | PatternLayer | BarcodeLayer | GroupLayer;
 
 export interface Surface { id: SurfaceId; layers: Layer[] }
 
@@ -57,6 +79,7 @@ export interface Track {
 }
 export interface Album {
   artist: string; title: string; catalog: string; label: string; year: string; credits: string; copyright: string;
+  titleJp: string; artistJp: string; price: string;
   tracks: Track[];
 }
 export interface AssetMeta { sha: string; name: string; mime: string; width: number; height: number; size: number; library: boolean }

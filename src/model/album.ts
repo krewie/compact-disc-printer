@@ -5,10 +5,16 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 export const FIELD_NAMES: Record<AlbumField, string> = {
   artist: 'Artist', title: 'Title', catalog: 'Catalogue number', label: 'Label', year: 'Year',
   credits: 'Credits', copyright: 'Copyright',
+  titleJp: 'Japanese title', artistJp: 'Japanese artist', price: 'Price',
 };
 
-export const linkedText = (link: TextLink, album: Album) =>
-  link.fields.map((f) => album[f].trim()).filter(Boolean).join(link.separator);
+export const linkedText = (link: TextLink, album: Album) => {
+  const filled = link.fields.map((f) => album[f].trim()).filter(Boolean);
+  return (link.first ? filled[0] : filled.join(link.separator)) || link.sample || '';
+};
+
+/** Ａ Ｅ Ｓ Ｔ Ｈ Ｅ Ｔ Ｉ Ｃ: the fullwidth form of every ASCII character. */
+export const fullwidth = (s: string) => s.replace(/[!-~]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).replace(/ /g, '\u3000');
 
 export const displayText = (l: TextLayer, album: Album) => (l.link?.active ? linkedText(l.link, album) : l.text);
 

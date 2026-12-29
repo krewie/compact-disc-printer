@@ -82,7 +82,7 @@ export function edgeLayers(p: Project): Layer[] {
 export function newProject(profile: CaseProfile = PROFILES[0]): Project {
   const p: Project = {
     formatVersion: FORMAT_VERSION, id: uid(), name: 'Untitled album',
-    album: { artist: '', title: '', catalog: '', label: '', year: '', credits: '', copyright: '', tracks: [] },
+    album: { artist: '', title: '', catalog: '', label: '', year: '', credits: '', copyright: '', titleJp: '', artistJp: '', price: '', tracks: [] },
     profile, rearShape: profile.rears[0].id, bleed: profile.bleed,
     frontMode: 'single', useObi: false, useDisc: true,
     obi: { front: 40, spine: profile.spineThickness, back: 20, height: 120 },

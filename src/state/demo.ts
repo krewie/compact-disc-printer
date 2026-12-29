@@ -38,6 +38,7 @@ export async function demoProject(): Promise<Project> {
   p.assets = { [night.sha]: night, [logo.sha]: logo };
   p.album = {
     artist: 'The Paper Lanterns', title: 'Harbour Lights', catalog: 'PLN-001', label: 'Example Records', year: '2026',
+    titleJp: '港の灯り', artistJp: '', price: '',
     credits: 'Written and recorded by The Paper Lanterns', copyright: '℗ © 2026 Example Records. A fictional album.',
     tracks: parseTracklist('1. Last ferry 4:12\n2. Neon rain 3:38\n3. 東京の夜 5:04\n4. Paper boats 2:57\n5. Signal lamp 4:41\n6. Low tide 3:20\n7. Breakwater 6:15\n8. First train home 4:33'),
   };

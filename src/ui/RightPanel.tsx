@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { thumbnail } from '../engine/assets';
 import { normalizeEan } from '../engine/ean13';
-import { fontFamilies, isMissing, matchFont } from '../engine/fonts';
+import { EFFECT_PRESETS } from '../engine/effects';
+import { fontFamilies, isMissing, JAPANESE, matchFont, needsSlant } from '../engine/fonts';
+import { PATTERNS } from '../engine/patterns';
 import { fitZoom } from '../engine/scene';
 import { displayText, FIELD_NAMES } from '../model/album';
 import { effectivePpi } from '../model/checks';
 import { getGeometry } from '../model/geometry';
-import type { AlbumField, Blend, ImageLayer, Layer, TextLayer, TextStyle, TracklistLayer } from '../model/types';
+import { TEXT_STYLES } from '../model/kit';
+import type { AlbumField, Blend, Effects, ImageLayer, Layer, PatternLayer, TextLayer, TextStyle, TracklistLayer } from '../model/types';
 import {
   align, distribute, deleteSelected, duplicateSelected, edit, endGesture, groupSelected, isLocked, moveDraft, moveLayer, normalAngle,
   patchLayers, replaceImage, rotateDraft, scaleDraft, select, selectedIds, selectedLayers, startCrop, stepLayer, ungroupSelected, useStore, type AlignMode,
 } from '../state/store';
 import { importFonts, readImages } from '../state/files';
+import { fittingSize } from '../state/templates';
 import { Check, Color, FileButton, Icon, IconButton, Modal, Num, PaintEditor, Section, Slider } from './controls';
 
 export function RightPanel() {
@@ -87,7 +91,7 @@ function Thumb({ layer: l }: { layer: Layer }) {
   if (l.type === 'image') return <img className="thumb" src={thumbnail(l.asset)} alt="" />;
   const paint = 'fill' in l ? l.fill : null;
   const color = paint ? (paint.type === 'solid' ? paint.color : paint.stops[0].color) : undefined;
-  return <span className="thumb" style={l.type === 'rect' || l.type === 'ellipse' ? { background: color, borderRadius: l.type === 'ellipse' ? '50%' : 2 } : undefined}>{l.type === 'text' ? <Icon name="text" /> : l.type === 'tracklist' ? <Icon name="tracks" /> : l.type === 'barcode' ? <Icon name="barcode" /> : l.type === 'line' ? <Icon name="line" /> : null}</span>;
+  return <span className="thumb" style={l.type === 'rect' || l.type === 'ellipse' || l.type === 'pattern' ? { background: color, borderRadius: l.type === 'ellipse' ? '50%' : 2 } : undefined}>{l.type === 'text' ? <Icon name="text" /> : l.type === 'tracklist' ? <Icon name="tracks" /> : l.type === 'barcode' ? <Icon name="barcode" /> : l.type === 'line' ? <Icon name="line" /> : null}</span>;
 }
 
 function Arrange({ layers }: { layers: Layer[] }) {
@@ -145,6 +149,7 @@ function Properties({ layer: l }: { layer: Layer }) {
       {l.type === 'image' && <ImageProps l={l} put={put} slide={slide} />}
       {l.type === 'text' && <TextProps l={l} put={put} slide={slide} />}
       {l.type === 'tracklist' && <TracklistProps l={l} put={put} slide={slide} />}
+      {l.type === 'pattern' && <PatternProps l={l} put={put} slide={slide} />}
       {l.type === 'barcode' && <BarcodeProps digits={l.digits} onChange={(digits) => put((d) => { if (d.type === 'barcode') d.digits = digits; })} />}
       {(l.type === 'rect' || l.type === 'ellipse') && <Section title="Fill">
         <PaintEditor optional value={l.fill} onChange={(p) => slide((d) => { if (d.type === 'rect' || d.type === 'ellipse') d.fill = p; })} />
@@ -191,7 +196,7 @@ function ImageProps({ l, put, slide }: { l: ImageLayer; put: Put; slide: Put }) 
   const adjust = l.adjust ?? { brightness: 0, contrast: 0, saturation: 0 };
   const img = (f: (d: ImageLayer) => void): ((d: Layer) => void) => (d) => { if (d.type === 'image') f(d); };
   return (
-    <Section title="Picture">
+    <><Section title="Picture">
       {a && <p className="fact">{a.width} × {a.height} px{ppi !== null ? <>, <b className={ppi < 149.5 ? 'severe' : ppi < 299.5 ? 'warn' : ''}>{Math.round(ppi)} ppi</b> in print</> : ', vector'}</p>}
       <div className="row">
         <button onClick={() => startCrop(l.id)}>Crop…</button>
@@ -210,6 +215,58 @@ function ImageProps({ l, put, slide }: { l: ImageLayer; put: Put; slide: Put }) 
           <p>Replace {l.name} with {pending.name}?</p>
         </Modal>)}
     </Section>
+    <EffectProps e={l.effects ?? {}} put={(e) => put(img((d) => setEffects(d, e)))} slide={(e) => slide(img((d) => setEffects(d, e)))} /></>
+  );
+}
+function setEffects(d: ImageLayer, e: Effects) {
+  const kept = Object.fromEntries(Object.entries(e).filter(([, v]) => v !== undefined));
+  if (Object.keys(kept).length) d.effects = kept; else delete d.effects;
+}
+
+function EffectProps({ e, put, slide }: { e: Effects; put: (e: Effects) => void; slide: (e: Effects) => void }) {
+  const same = (a: Effects) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(e).sort());
+  const on = (label: string, key: keyof Effects, value: Effects[keyof Effects]) =>
+    <Check label={label} checked={!!e[key]} onChange={(v) => put({ ...e, [key]: v ? value : undefined })} />;
+  return (
+    <Section title="Effects" extra={Object.keys(e).length > 0 && <button onClick={() => put({})}>Remove all</button>}>
+      <div className="row chips">{EFFECT_PRESETS.map((p) => <button key={p.name} aria-pressed={same(p.effects)} onClick={() => put(structuredClone(p.effects))}>{p.name}</button>)}</div>
+      {on('Two colours', 'duotone', ['#0b4f6c', '#ff9ad5'])}
+      {e.duotone && <>
+        <Color label="Shadow tone" value={e.duotone[0]} onChange={(c) => slide({ ...e, duotone: [c, e.duotone![1]] })} />
+        <Color label="Highlight tone" value={e.duotone[1]} onChange={(c) => slide({ ...e, duotone: [e.duotone![0], c] })} />
+      </>}
+      {on('Video tape', 'tape', 0.5)}
+      {!!e.tape && <Slider label="Wear" min={5} max={100} unit="%" value={e.tape * 100} onChange={(v) => slide({ ...e, tape: v / 100 })} />}
+      {on('Colour shift', 'shift', 5)}
+      {!!e.shift && <Slider label="Distance" min={1} max={40} step={0.5} value={e.shift} onChange={(v) => slide({ ...e, shift: v })} />}
+      {on('Scanlines', 'scanlines', { count: 240, amount: 0.3 })}
+      {e.scanlines && <>
+        <Slider label="Lines" min={40} max={500} step={5} value={e.scanlines.count} onChange={(count) => slide({ ...e, scanlines: { ...e.scanlines!, count } })} />
+        <Slider label="Darkness" min={5} max={100} unit="%" value={e.scanlines.amount * 100} onChange={(v) => slide({ ...e, scanlines: { ...e.scanlines!, amount: v / 100 } })} />
+      </>}
+      {on('Dithered pixels', 'dither', { cells: 220, levels: 4 })}
+      {e.dither && <>
+        <Slider label="Pixels" min={40} max={600} step={5} value={e.dither.cells} onChange={(cells) => slide({ ...e, dither: { ...e.dither!, cells } })} />
+        <Slider label="Shades" min={2} max={12} value={e.dither.levels} onChange={(levels) => slide({ ...e, dither: { ...e.dither!, levels } })} />
+      </>}
+      {on('Halftone dots', 'halftone', { cells: 110 })}
+      {e.halftone && <Slider label="Dots" min={30} max={300} step={5} value={e.halftone.cells} onChange={(cells) => slide({ ...e, halftone: { cells } })} />}
+      {on('Grain', 'grain', 0.2)}
+      {!!e.grain && <Slider label="Amount" min={1} max={100} unit="%" value={e.grain * 100} onChange={(v) => slide({ ...e, grain: v / 100 })} />}
+    </Section>
+  );
+}
+
+function PatternProps({ l, put, slide }: { l: PatternLayer; put: Put; slide: Put }) {
+  const f = (g: (d: PatternLayer) => void): ((d: Layer) => void) => (d) => { if (d.type === 'pattern') g(d); };
+  const { name, count, weight } = PATTERNS[l.pattern];
+  return (
+    <Section title={name}>
+      {count && <Slider label={count[0]} min={count[1]} max={count[2]} step={count[3]} value={l.count} onChange={(v) => slide(f((d) => { d.count = v; }))} />}
+      {weight && <Slider label={weight[0]} min={weight[1]} max={weight[2]} step={weight[3]} unit={weight[4]} value={l.weight} onChange={(v) => slide(f((d) => { d.weight = v; }))} />}
+      <PaintEditor value={l.fill} onChange={(p) => slide(f((d) => { d.fill = p!; }))} />
+      {l.opacity === 1 && l.pattern === 'lines' && <button onClick={() => put(f((d) => { d.opacity = 0.35; }))}>Make see-through</button>}
+    </Section>
   );
 }
 
@@ -219,19 +276,29 @@ function Typography({ l, put, slide }: { l: (TextLayer | TracklistLayer) & TextS
   const families = fontFamilies();
   const own = families.find((f) => f.family === l.font.family);
   const t = (f: (d: TextLayer | TracklistLayer) => void): ((d: Layer) => void) => (d) => { if (d.type === 'text' || d.type === 'tracklist') f(d); };
-  const variantName = (v: { weight: number; italic: boolean }) => `${({ 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 900: 'Black' } as Record<number, string>)[v.weight] ?? v.weight}${v.italic ? ' italic' : ''}`;
+  const weights = [...new Set((own?.variants ?? [l.font]).filter((v) => !v.italic || !own?.variants.some((x) => !x.italic)).map((v) => v.weight))].sort((a, b) => a - b);
+  const weightName = (w: number) => ({ 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' } as Record<number, string>)[w] ?? String(w);
+  const album = useStore((s) => s.project.album);
+  const fitted = fittingSize(l, album);
   const missing = fonts.filter(isMissing);
   return (
     <Section title="Type" extra={<FileButton accept=".ttf,.otf" multiple onFiles={importFonts}>Add font…</FileButton>}>
       <label className="field"><span>Font</span>
-        <select value={l.font.family} onChange={(e) => put(t((d) => { d.font = { ...(matchFont({ ...d.font, family: e.target.value }) ? pickRef(matchFont({ ...d.font, family: e.target.value })!) : d.font) }; }))}>
+        <select value={l.font.family} onChange={(e) => put(t((d) => { d.font = { family: e.target.value, italic: d.font.italic, weight: matchFont({ ...d.font, family: e.target.value })?.weight ?? d.font.weight }; }))}>
           {!own && <option value={l.font.family}>{l.font.family} (missing)</option>}
-          {families.map((f) => <option key={f.family}>{f.family}</option>)}
+          <optgroup label="Japanese and Latin">{families.filter((f) => JAPANESE.has(f.family)).map((f) => <option key={f.family}>{f.family}</option>)}</optgroup>
+          <optgroup label="Latin">{families.filter((f) => !JAPANESE.has(f.family)).map((f) => <option key={f.family}>{f.family}</option>)}</optgroup>
         </select></label>
       <label className="field"><span>Weight</span>
-        <select value={`${l.font.weight}${l.font.italic ? 'i' : ''}`} onChange={(e) => put(t((d) => { d.font.weight = parseInt(e.target.value, 10); d.font.italic = e.target.value.endsWith('i'); }))}>
-          {(own?.variants ?? [l.font]).map((v) => <option key={variantName(v)} value={`${v.weight}${v.italic ? 'i' : ''}`}>{variantName(v)}</option>)}
+        <select value={l.font.weight} onChange={(e) => put(t((d) => { d.font.weight = +e.target.value; }))}>
+          {!weights.includes(l.font.weight) && <option value={l.font.weight}>{weightName(l.font.weight)}</option>}
+          {weights.map((w) => <option key={w} value={w}>{weightName(w)}</option>)}
         </select></label>
+      <div className="row">
+        <button aria-pressed={l.font.italic} title={needsSlant({ ...l.font, italic: true }) ? 'This font has no italic of its own, so its letters are slanted.' : 'Italic'} onClick={() => put(t((d) => { d.font.italic = !d.font.italic; }))}><i>Italic</i></button>
+        <button aria-pressed={!!l.wide} title="Shows Latin letters and digits in the wide forms used beside Japanese text. The words themselves do not change." onClick={() => put(t((d) => { if (d.wide) delete d.wide; else d.wide = true; }))}>Ｆｕｌｌｗｉｄｔｈ</button>
+        <button disabled={fitted === null || fitted === l.size} title="Shrinks the type until everything fits its frame" onClick={() => put(t((d) => { d.size = fitted!; }))}>Shrink to fit</button>
+      </div>
       {missing.map((f) => <p key={f.sha} className="severe">{f.family} ({f.fileName}) is missing. Add the font file again to restore it.</p>)}
       <div className="grid">
         <Num label="Size" unit="pt" value={l.size} min={1} max={800} step={0.5} onChange={(v) => put(t((d) => { d.size = v; }))} />
@@ -243,10 +310,12 @@ function Typography({ l, put, slide }: { l: (TextLayer | TracklistLayer) & TextS
           {l.type === 'text' && l.vertical ? <><option value="left">Top</option><option value="center">Centre</option><option value="right">Bottom</option></> : <><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></>}
         </select></label>
       <PaintEditor value={l.fill} onChange={(p) => slide(t((d) => { d.fill = p!; }))} />
+      {l.fill.type !== 'solid' && <Check label="Stretch the gradient over the letters" checked={!!l.fillInk} onChange={(v) => put(t((d) => { if (v) d.fillInk = true; else delete d.fillInk; }))} />}
+      <h3>Styles</h3>
+      <div className="row chips">{TEXT_STYLES.map((s) => <button key={s.name} onClick={() => put(t(s.apply))}>{s.name}</button>)}</div>
     </Section>
   );
 }
-const pickRef = ({ family, weight, italic }: { family: string; weight: number; italic: boolean }) => ({ family, weight, italic });
 
 function TextProps({ l, put, slide }: { l: TextLayer; put: Put; slide: Put }) {
   const album = useStore((s) => s.project.album);
@@ -280,7 +349,7 @@ export function LinkState({ l }: { l: TextLayer }) {
         </select></label>
     );
   }
-  const names = l.link.fields.map((f) => FIELD_NAMES[f].toLowerCase()).join(', ');
+  const names = l.link.fields.map((f) => FIELD_NAMES[f].toLowerCase()).join(l.link.first ? ', or else ' : ', ');
   return l.link.active
     ? <p className="fact">Linked to {names}. <button className="link" onClick={() => edit(patch(l.id, (d) => { d.text = displayText(d, useStore.getState().project.album); delete d.link; }))}>Unlink</button></p>
     : <p className="fact">Edited by hand. <button className="link" onClick={() => edit(patch(l.id, (d) => { d.link!.active = true; }))}>Relink to {names}</button></p>;

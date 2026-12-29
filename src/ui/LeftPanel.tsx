@@ -8,17 +8,18 @@ import { applyCase, applyFrontMode, edit, endGesture, live, placeImages, showSur
 import { importToLibrary } from '../state/files';
 import { importTracks } from './ImportDialog';
 import { Check, FileButton, Icon, IconButton, Num, Section } from './controls';
+import { Kit } from './Kit';
 import { SurfaceView } from './SurfaceView';
 
-type Tab = 'pieces' | 'album' | 'artwork';
+type Tab = 'pieces' | 'album' | 'artwork' | 'kit';
 export function LeftPanel() {
   const [tab, setTab] = useState<Tab>('pieces');
   return (
     <aside className="panel left" aria-label="Project">
       <nav className="tabs" role="tablist">
-        {(['pieces', 'album', 'artwork'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{{ pieces: 'Pieces', album: 'Album', artwork: 'Artwork' }[t]}</button>)}
+        {(['pieces', 'album', 'artwork', 'kit'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{{ pieces: 'Pieces', album: 'Album', artwork: 'Artwork', kit: 'Kit' }[t]}</button>)}
       </nav>
-      <div className="scroll">{tab === 'pieces' ? <Pieces /> : tab === 'album' ? <AlbumTab /> : <Artwork />}</div>
+      <div className="scroll">{tab === 'pieces' ? <Pieces /> : tab === 'album' ? <AlbumTab /> : tab === 'artwork' ? <Artwork /> : <Kit />}</div>
     </aside>
   );
 }

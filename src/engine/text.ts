@@ -1,14 +1,17 @@
 import * as hb from 'harfbuzzjs';
-import { discTotals, displayText, formatDuration } from '../model/album';
+import { discTotals, displayText, formatDuration, fullwidth } from '../model/album';
 import type { Album, FontRef, TextLayer, TextStyle, TracklistLayer } from '../model/types';
-import { fontEpoch, getFont, JP_FALLBACK, type LoadedFont } from './fonts';
+import { fontEpoch, getFont, JP_FALLBACK, needsSlant, type LoadedFont } from './fonts';
 import type { Cmd, Path } from './path';
 
 export const PT = 25.4 / 72;
-export interface TextLayout { path: Path; missing: string[]; overflow: boolean; pending: boolean; lines: number }
+export interface TextLayout { path: Path; missing: string[]; overflow: boolean; pending: boolean; lines: number; /** One path per line, for gradients that run over each line. */ parts?: Path[] }
 
 type Glyph = { id: number; adv: number; dx: number; dy: number; cluster: number };
-interface Run { face: LoadedFont; glyphs: Glyph[]; width: number }
+interface Run { face: LoadedFont; slant: number; glyphs: Glyph[]; width: number }
+
+/** Lean of slanted text, as a fraction of height: about 12°, close to most drawn italics. */
+const SLANT = 0.21;
 
 const glyphPaths = new WeakMap<LoadedFont, Map<number, { type: string; values: number[] }[]>>();
 function glyphPath(face: LoadedFont, id: number) {
@@ -37,7 +40,9 @@ class Shaper {
   missing = new Set<string>();
   pending = false;
   readonly primary: LoadedFont | null;
+  private readonly slanted: boolean;
   constructor(private ref: FontRef) {
+    this.slanted = needsSlant(ref);
     this.primary = getFont(ref);
     if (!this.primary) this.pending = true;
   }
@@ -54,7 +59,10 @@ class Shaper {
       else if (!face.chars.has(cp) && !JOINERS.test(ch)) {
         const jp = getFont({ family: JP_FALLBACK, weight: this.ref.weight >= 600 ? 700 : 400, italic: false });
         if (!jp) { this.pending = true; continue; }
-        if (jp.chars.has(cp)) face = jp;
+        // Inter has symbols that the Japanese font lacks, such as ℗.
+        const inter = jp.chars.has(cp) ? jp : getFont({ family: 'Inter', weight: this.ref.weight >= 600 ? 700 : 400, italic: this.ref.italic });
+        if (!inter) { this.pending = true; continue; }
+        if (inter.chars.has(cp)) face = inter;
         else this.missing.add(ch);
       }
       if (last?.face === face) last.text += ch;
@@ -76,7 +84,10 @@ class Shaper {
         id: g.codepoint, cluster: g.cluster, dx: pos[i].xOffset / face.upem, dy: pos[i].yOffset / face.upem,
         adv: vertical ? 1 : pos[i].xAdvance / face.upem,
       }));
-      return { face, glyphs, width: glyphs.reduce((s, g) => s + g.adv, 0) };
+      // Borrowed Japanese glyphs have no italic, so they lean even beside a drawn italic.
+      const drawn = face === this.primary ? !this.slanted : face === getFont({ family: 'Inter', weight: this.ref.weight >= 600 ? 700 : 400, italic: true });
+      const slant = this.ref.italic && !drawn ? SLANT : 0;
+      return { face, slant, glyphs, width: glyphs.reduce((s, g) => s + g.adv, 0) };
     });
   }
 
@@ -90,12 +101,13 @@ class Shaper {
   draw(out: Path, text: string, x: number, baseline: number, size: number, track: number, turned = false): number {
     let pen = 0;
     for (const r of this.shape(text)) {
-      const s = size / r.face.upem;
+      // Leaning about half the capital height keeps centred text centred.
+      const s = size / r.face.upem, k = r.slant, mid = (r.face.capHeight * r.face.upem) / 2;
       r.glyphs.forEach((g, i) => {
         const px = pen + g.dx * size, py = g.dy * size;
         addGlyph(out, r.face, g.id, turned
-          ? (gx, gy) => [x + py + gy * s, baseline + px + gx * s]
-          : (gx, gy) => [x + px + gx * s, baseline - py - gy * s]);
+          ? (gx, gy) => [x + py + gy * s, baseline + px + (gx + k * (gy - mid)) * s]
+          : (gx, gy) => [x + px + (gx + k * (gy - mid)) * s, baseline - py - gy * s]);
         pen += g.adv * size;
         if (r.glyphs[i + 1]?.cluster !== g.cluster) pen += track;
       });
@@ -105,13 +117,16 @@ class Shaper {
 }
 const clusters = (r: Run) => new Set(r.glyphs.map((g) => g.cluster)).size;
 
+/** Fullwidth Latin letters and digits form words, which stay together. */
+const WIDE = /[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a]/;
+
 /** Pieces that a line may break between, with Japanese line-start and line-end rules applied. */
 export function breakUnits(text: string): string[] {
   const units: string[] = [];
   let word = '';
   const flush = () => { if (word) units.push(word); word = ''; };
   for (const ch of text) {
-    if (CJK.test(ch)) { flush(); units.push(ch); }
+    if (CJK.test(ch) && !WIDE.test(ch)) { flush(); units.push(ch); }
     else if (/\s/.test(ch) && ch !== '\u00a0') { word += ch; flush(); }
     else { if (word && /\s$/.test(word)) flush(); word += ch; if (ch === '-') flush(); }
   }
@@ -143,7 +158,7 @@ function horizontal(b: Block, sh: Shaper): TextLayout {
   const size = b.size * PT, track = (b.tracking / 1000) * size, lh = size * b.lineHeight;
   const measure = (s: string) => Math.max(0, sh.width(s, size, track) - track);
   const lines = b.text.split('\n').flatMap((p) => wrap(breakUnits(p), b.w, measure));
-  const path: Path = [];
+  const parts: Path[] = [];
   const height = lines.length * lh;
   const top = start(b.valign, b.h - height);
   const cap = (sh.primary?.capHeight ?? 0.7) * size;
@@ -151,10 +166,12 @@ function horizontal(b: Block, sh: Shaper): TextLayout {
   lines.forEach((line, i) => {
     const w = measure(line);
     widest = Math.max(widest, w);
-    sh.draw(path, line, start(b.align, b.w - w), top + (i + 0.5) * lh + cap / 2, size, track);
+    const part: Path = [];
+    sh.draw(part, line, start(b.align, b.w - w), top + (i + 0.5) * lh + cap / 2, size, track);
+    if (part.length) parts.push(part);
   });
   return {
-    path, lines: lines.length, missing: [...sh.missing], pending: sh.pending,
+    path: parts.flat(), parts, lines: lines.length, missing: [...sh.missing], pending: sh.pending,
     overflow: widest > b.w + 0.05 || (lines.length - 1) * lh + cap > b.h + 0.05,
   };
 }
@@ -225,11 +242,11 @@ function vertical(b: Block, sh: Shaper): TextLayout {
         y += size + track;
       } else {
         for (const run of sh.shape(u.text, true)) {
-          const s = size / run.face.upem;
+          const s = size / run.face.upem, k = run.slant, mid = 0.38 * run.face.upem;
           for (const g of run.glyphs) {
             const half = run.face.font.glyphHAdvance(g.id) / 2;
             const top = y;
-            addGlyph(path, run.face, g.id, (gx, gy) => [cx + (gx - half) * s, top + 0.88 * size - gy * s]);
+            addGlyph(path, run.face, g.id, (gx, gy) => [cx + (gx - half + k * (gy - mid)) * s, top + 0.88 * size - gy * s]);
           }
         }
         y += size + track;
@@ -259,11 +276,11 @@ export function layoutBlock(b: Block): TextLayout {
   return cached([font, size, tracking, lineHeight, align, text, w, h, valign, v], () => (v ? vertical : horizontal)(b, new Shaper(font)));
 }
 
-export const layoutText = (l: TextLayer, album: Album) => layoutBlock({ ...l, text: displayText(l, album) });
+export const layoutText = (l: TextLayer, album: Album) => layoutBlock({ ...l, text: l.wide ? fullwidth(displayText(l, album)) : displayText(l, album) });
 
 export function layoutTracklist(l: TracklistLayer, album: Album): TextLayout {
-  const { font, size: pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations } = l;
-  return cached([font, pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, album.tracks, album.artist], () => {
+  const { font, size: pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, wide: full } = l;
+  return cached([font, pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, full, album.tracks, album.artist], () => {
     const sh = new Shaper(font);
     const size = pt * PT, track = (tracking / 1000) * size, lh = size * lineHeight, gap = size * 0.7;
     const cap = (sh.primary?.capHeight ?? 0.7) * size;
@@ -283,7 +300,7 @@ export function layoutTracklist(l: TracklistLayer, album: Album): TextLayout {
       album.tracks.forEach((t, i) => {
         if (t.disc !== disc) return;
         const by = t.artist && (artists || false) ? `${t.artist} – ` : '';
-        rows.push({ lines: wrap(breakUnits(by + (t.title || 'Untitled')), titleW, measure), num: numbers ? numOf(i) : '', time: durations ? times[i] : '' });
+        rows.push({ lines: wrap(breakUnits(full ? fullwidth(by + (t.title || 'Untitled')) : by + (t.title || 'Untitled')), titleW, measure), num: numbers ? numOf(i) : '', time: durations ? times[i] : '' });
       });
     }
     const total = rows.reduce((s, r) => s + r.lines.length, 0);

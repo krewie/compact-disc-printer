@@ -1,5 +1,6 @@
-import type { Adjust, AssetMeta } from '../model/types';
+import type { AssetMeta, ImageLayer } from '../model/types';
 import { sanitizeSvg } from '../io/svg';
+import { applyEffects, hasEffects } from './effects';
 
 interface Runtime { blob: Blob; preview: ImageBitmap | HTMLCanvasElement }
 const assets = new Map<string, Runtime>();
@@ -85,25 +86,42 @@ export async function loadAsset(sha: string, mime: string, bytes: Uint8Array, na
 
 export const assetBlob = (sha: string) => assets.get(sha)?.blob;
 
-export const isAdjusted = (a?: Adjust) => !!a && (a.brightness !== 0 || a.contrast !== 0 || a.saturation !== 0);
-export function applyAdjust(src: CanvasImageSource, w: number, h: number, a: Adjust): HTMLCanvasElement {
+type Look = Pick<ImageLayer, 'adjust' | 'effects'>;
+const isAdjusted = ({ adjust: a }: Look) => !!a && (a.brightness !== 0 || a.contrast !== 0 || a.saturation !== 0);
+/** Names the processed version of a picture, or is empty when the original is used as it is. */
+export const lookKey = (l: Look) => (isAdjusted(l) || hasEffects(l.effects) ? JSON.stringify([isAdjusted(l) ? l.adjust : null, hasEffects(l.effects) ? l.effects : null]) : '');
+
+/** Colours first, then effects. The source stays untouched. */
+export function applyLook(src: CanvasImageSource, w: number, h: number, l: Look): HTMLCanvasElement {
   const c = makeCanvas(w, h);
-  const g = c.getContext('2d')!;
-  g.filter = `brightness(${1 + a.brightness / 100}) contrast(${1 + a.contrast / 100}) saturate(${1 + a.saturation / 100})`;
+  const g = c.getContext('2d', { willReadFrequently: hasEffects(l.effects) })!;
+  const a = l.adjust;
+  if (isAdjusted(l)) g.filter = `brightness(${1 + a!.brightness / 100}) contrast(${1 + a!.contrast / 100}) saturate(${1 + a!.saturation / 100})`;
+  g.imageSmoothingQuality = 'high';
   g.drawImage(src, 0, 0, c.width, c.height);
+  if (hasEffects(l.effects)) {
+    const data = g.getImageData(0, 0, c.width, c.height);
+    applyEffects(data.data, c.width, c.height, l.effects!);
+    g.putImageData(data, 0, 0);
+  }
   return c;
 }
 
-export function previewImage(sha: string, adjust?: Adjust): CanvasImageSource | null {
-  const a = assets.get(sha);
+export function previewImage(l: ImageLayer): CanvasImageSource | null {
+  const a = assets.get(l.asset);
   if (!a) return null;
-  if (!isAdjusted(adjust)) return a.preview;
-  const key = `${sha}|${adjust!.brightness}|${adjust!.contrast}|${adjust!.saturation}`;
+  const look = lookKey(l);
+  if (!look) return a.preview;
+  const key = `${l.asset}|${look}`;
   let c = adjusted.get(key);
   if (!c) {
-    if (adjusted.size > 24) adjusted.clear();
-    adjusted.set(key, (c = applyAdjust(a.preview, a.preview.width, a.preview.height, adjust!)));
-  }
+    // Drops the oldest, so that dragging a slider does not rebuild the other pictures.
+    if (adjusted.size >= 24) adjusted.delete(adjusted.keys().next().value!);
+    // Small pictures are enlarged first, or dots and lines would be coarser than in print.
+    const k = hasEffects(l.effects) ? PREVIEW / Math.max(a.preview.width, a.preview.height) : 1;
+    c = applyLook(a.preview, a.preview.width * k, a.preview.height * k, l);
+  } else adjusted.delete(key);
+  adjusted.set(key, c);
   return c;
 }
 

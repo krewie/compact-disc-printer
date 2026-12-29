@@ -1,7 +1,8 @@
 import { zlibSync } from 'fflate';
 import { PDFDocument, PDFName, type PDFContext, type PDFRef } from 'pdf-lib';
-import { applyAdjust, assetBlob, decode, isAdjusted, makeCanvas } from '../engine/assets';
+import { applyLook, assetBlob, decode, lookKey, makeCanvas } from '../engine/assets';
 import { CanvasPainter, type ImageSource } from '../engine/canvasPainter';
+import { hasEffects, isNoisy } from '../engine/effects';
 import { fontsSettled } from '../engine/fonts';
 import { PdfPainter, type PdfImages } from '../engine/pdfPainter';
 import { drawSurface, imagePlacement, layoutOf } from '../engine/scene';
@@ -13,7 +14,7 @@ import { drawGuide, drawSheet, label, line, needsGuide, onItem, warmLabels } fro
 
 export const PT_PER_MM = 72 / 25.4;
 
-const variantKey = (l: ImageLayer) => `${l.asset}|${isAdjusted(l.adjust) ? JSON.stringify(l.adjust) : ''}`;
+const variantKey = (l: ImageLayer) => `${l.asset}|${lookKey(l)}`;
 const imageLayers = (p: Project, pieces: SurfaceId[]) =>
   pieces.flatMap((s) => [...walk(surfaceOf(p, s).layers)]).filter((l): l is ImageLayer => l.type === 'image' && l.visible);
 
@@ -74,6 +75,20 @@ function embedCanvas(ctx: PDFContext, c: HTMLCanvasElement): PDFRef {
   return image(colour, 'DeviceRGB', opaque ? {} : { SMask: image(alpha, 'DeviceGray', {}) });
 }
 
+const isOpaque = (c: HTMLCanvasElement) => {
+  const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) return false;
+  return true;
+};
+/** Grain hardly shrinks without loss, so opaque noisy pictures become high-quality JPEGs. */
+async function embedJpeg(ctx: PDFContext, c: HTMLCanvasElement): Promise<PDFRef | null> {
+  if (!isOpaque(c)) return null;
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.95));
+  return blob && ctx.register(ctx.stream(new Uint8Array(await blob.arrayBuffer()), {
+    Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode',
+  } as never));
+}
+
 /** Decodes the original at full size, never the preview. SVGs are drawn at 600 ppi for their largest use. */
 async function fullImage(p: Project, l: ImageLayer, uses: ImageLayer[]): Promise<HTMLCanvasElement | ImageBitmap | null> {
   const blob = assetBlob(l.asset), a = p.assets[l.asset];
@@ -85,7 +100,13 @@ async function fullImage(p: Project, l: ImageLayer, uses: ImageLayer[]): Promise
     size = { w, h: (w * a.height) / a.width };
   }
   const img = await decode(blob, size);
-  return isAdjusted(l.adjust) ? applyAdjust(img, img.width, img.height, l.adjust!) : img;
+  if (!lookKey(l)) return img;
+  // Effects are drawn at 2400 to 4800 pixels, so that their edges are sharp and very large photos do not run out of memory.
+  const long = Math.max(img.width, img.height);
+  const k = hasEffects(l.effects) ? Math.min(4800, Math.max(2400, long)) / long : 1;
+  const out = applyLook(img, img.width * k, img.height * k, l);
+  if (!(img instanceof HTMLCanvasElement)) img.close();
+  return out;
 }
 
 async function embedImages(ctx: PDFContext, p: Project, uses: ImageLayer[]): Promise<PdfImages> {
@@ -95,7 +116,7 @@ async function embedImages(ctx: PDFContext, p: Project, uses: ImageLayer[]): Pro
     if (refs.has(key)) continue;
     const blob = assetBlob(l.asset);
     if (!blob) throw new Error(`The image for ${l.name} is missing. Replace it or delete the layer, then export again.`);
-    if (blob.type === 'image/jpeg' && !isAdjusted(l.adjust)) {
+    if (blob.type === 'image/jpeg' && !lookKey(l)) {
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const info = jpegInfo(bytes);
       if (info?.plain && info.components === 3) {
@@ -108,7 +129,7 @@ async function embedImages(ctx: PDFContext, p: Project, uses: ImageLayer[]): Pro
     const img = (await fullImage(p, l, uses))!;
     let c = img as HTMLCanvasElement;
     if (!(img instanceof HTMLCanvasElement)) { c = makeCanvas(img.width, img.height); c.getContext('2d')!.drawImage(img, 0, 0); img.close(); }
-    refs.set(key, embedCanvas(ctx, c));
+    refs.set(key, (isNoisy(l.effects) && await embedJpeg(ctx, c)) || embedCanvas(ctx, c));
   }
   return { ref: (l) => refs.get(variantKey(l)), fromCanvas: (c) => embedCanvas(ctx, c) };
 }

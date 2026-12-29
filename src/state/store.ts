@@ -10,7 +10,7 @@ import { rotatePoint } from '../engine/path';
 
 export interface View { zoom: number; x: number; y: number }
 export interface Guides { trim: boolean; fold: boolean; bleed: boolean; safe: boolean; ruler: boolean; snap: boolean }
-export type Dialog = null | 'export' | 'preview' | 'case' | 'import' | 'paste-tracks' | 'about-case';
+export type Dialog = null | 'export' | 'preview' | 'case' | 'import' | 'paste-tracks' | 'about-case' | 'templates';
 export interface Toast { id: string; kind: 'info' | 'error'; text: string }
 
 interface State {
