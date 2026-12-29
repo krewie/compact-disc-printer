@@ -59,6 +59,9 @@ function freeSpan(r: Region, keepouts: Keepout[]): Region {
     if (k[along] - at >= best.len) best = { at, len: k[along] - at };
     at = Math.max(at, k[along] + k[size]);
   }
+  // Text sits in the middle of the edge where there is enough room on both sides.
+  const mid = r[along] + r[size] / 2, half = Math.min(mid - best.at, best.at + best.len - mid);
+  if (half * 2 >= 60) best = { at: mid - half, len: half * 2 };
   return { ...r, [along]: best.at, [size]: best.len };
 }
 
@@ -71,10 +74,16 @@ export function newEdgeText(region: Region, keepouts: Keepout[] = []): TextLayer
   const w = (upright ? r.w : r.h) - (short ? 3 : 6);
   const h = (upright ? r.h : r.w) - (Math.min(r.w, r.h) < 6 ? 1 : 1.5);
   return newText(r.x + r.w / 2 - w / 2, r.y + r.h / 2 - h / 2, w, h, {
-    name: r.name, rot: angle, edge: r.id, size: short ? 7 : 8.5, lineHeight: 1.1, valign: 'middle', text: '',
+    name: r.name, rot: angle, edge: r.id, size: short ? 7 : 8.5, tracking: short ? 0 : 500, align: short ? 'left' : 'center', lineHeight: 1.1, valign: 'middle', text: '',
     link: { fields: ['artist', 'title'], separator: '  –  ', active: true },
   });
 }
+
+/** Two columns across the upper part of the back panel. Empty until there are tracks. */
+export const newBackTracklist = (panel: Region): TracklistLayer =>
+  ({ ...newTracklist(panel.x + 7, panel.y + 6, Math.min(115, panel.w - 14), panel.h - 48), columns: 2, durations: false });
+/** Layers that a background picture goes behind. */
+export const isGeneratedText = (l: Layer) => (l.type === 'text' && !!l.edge) || l.type === 'tracklist';
 
 /** Artist and catalogue number at the bottom left of the back panel. */
 export function newBackLine(panel: Region): TextLayer {
@@ -115,7 +124,8 @@ export function newProject(profile: CaseProfile = PROFILES[0]): Project {
     disc: { inner: 23, outer: 118 },
     surfaces: SURFACES.map((id) => ({ id, layers: [] })), assets: {}, fonts: [], fitConfirmed: false,
   };
-  p.surfaces.find((s) => s.id === 'rear')!.layers = [...edgeLayers(p), newBackLine(getGeometry(p, 'rear').regions.find((r) => r.kind === 'panel')!)];
+  const panel = getGeometry(p, 'rear').regions.find((r) => r.kind === 'panel')!;
+  p.surfaces.find((s) => s.id === 'rear')!.layers = [...edgeLayers(p), newBackLine(panel), newBackTracklist(panel)];
   return p;
 }
 

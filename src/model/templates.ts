@@ -285,10 +285,10 @@ export function buildTemplate(t: Template, p: Project, a: Album, picture: AssetM
     const was = old.find((l) => l.edge === e.edge);
     return { ...e, ...(was ? { text: was.text, link: isEarlierLink(was) ? e.link : was.link, rot: was.rot, visible: was.visible, align: was.align } : {}) };
   };
-  const edges = (edgeLayers(p) as TextLayer[]).map((e): TextLayer => ({ ...keep(e), ...t.edge }));
+  const edges = (edgeLayers(p) as TextLayer[]).map((e): TextLayer => ({ ...keep(e), tracking: 0, ...t.edge }));
   const panel = getGeometry(p, 'rear').regions.find((r) => r.id === 'panel')!;
   // Below the label logo and the small print.
-  const line: TextLayer = { ...keep(newBackLine(panel)), x: panel.x + 8, y: panel.y + panel.h - 8, h: 4.5, size: 8, font: t.edge.font!, fill: solid(t.back.ink) };
+  const line: TextLayer = { ...keep(newBackLine(panel)), x: panel.x + 8, y: panel.y + panel.h - 8, h: 4.5, size: 8, tracking: 0, font: t.edge.font!, fill: solid(t.back.ink) };
   out.rear = [...rear(t, p, c('rear')), ...edges, line];
   if (p.useObi) out.obi = obi(t, p);
   if (p.useDisc) out.disc = discFace(t, c('disc'), p);

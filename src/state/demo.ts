@@ -44,6 +44,8 @@ export async function demoProject(): Promise<Project> {
   };
   p.useObi = true;
   const cream = solid('#f6e3c0');
+  const back = surfaceOf(p, 'rear');
+  back.layers = back.layers.filter((l) => l.type !== 'tracklist');
   const put = (id: Parameters<typeof getGeometry>[1], ...layers: Project['surfaces'][number]['layers']) => surfaceOf(p, id).layers.unshift(...layers);
   const full = (id: Parameters<typeof getGeometry>[1]) => { const b = bleedRect(getGeometry(p, id)); return [b.x, b.y, b.w, b.h] as const; };
   const title = { font: { family: 'Oswald', weight: 700, italic: false }, fill: cream };

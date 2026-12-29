@@ -2,7 +2,7 @@ import { produce } from 'immer';
 import { create } from 'zustand';
 import { changeCase, setFrontMode, shiftLayer } from '../model/migrate';
 import { uid } from '../model/album';
-import { findLayer, isPlain, newImage, newProject, PLAIN_INK, solid, surfaceOf, usualTexts, walk } from '../model/factory';
+import { findLayer, isGeneratedText, isPlain, newImage, newProject, PLAIN_INK, solid, surfaceOf, usualTexts, walk } from '../model/factory';
 import { activeSurfaces, bleedRect, getGeometry, regionWithBleed } from '../model/geometry';
 import type { AssetMeta, CaseProfile, Geometry, GroupLayer, ImageLayer, Layer, Project, SurfaceId } from '../model/types';
 import { imageTone } from '../engine/assets';
@@ -327,7 +327,7 @@ export const withUsualTexts = (p: Project) => usualTexts(p, inkOn(p, 'rear'));
 export function placeImages(metas: AssetMeta[], at?: { x: number; y: number }, surface = get().surface) {
   const { project } = get();
   const g = getGeometry(project, surface);
-  const hasArt = surfaceOf(project, surface).layers.some((l) => !(l.type === 'text' && l.edge));
+  const hasArt = surfaceOf(project, surface).layers.some((l) => !isGeneratedText(l));
   const layers = metas.map((m, i) => {
     if (!hasArt && i === 0 && m.mime !== 'image/svg+xml' && m.width / m.height > 0.4 && m.width / m.height < 2.6) {
       const r = surface === 'booklet-outside' || surface === 'booklet-inside' ? regionWithBleed(g, g.regions.find((q) => at && at.x < q.x + q.w) ?? g.regions[1]) : bleedRect(g);
@@ -343,7 +343,7 @@ export function placeImages(metas: AssetMeta[], at?: { x: number; y: number }, s
     const stack = surfaceOf(p, surface).layers;
     // A background goes behind the edge text that is already there.
     layers.forEach((l, i) => { if (!hasArt && i === 0) stack.unshift(l); else stack.push(l); });
-    if (!hasArt && inkOn(p, surface) !== PLAIN_INK) for (const l of stack) if (l.type === 'text' && l.edge && isPlain(l)) l.fill = solid(inkOn(p, surface));
+    if (!hasArt && inkOn(p, surface) !== PLAIN_INK) for (const l of stack) if ((l.type === 'text' || l.type === 'tracklist') && isGeneratedText(l) && isPlain(l)) l.fill = solid(inkOn(p, surface));
   });
   select(layers.map((l) => l.id), surface);
 }

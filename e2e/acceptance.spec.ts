@@ -50,9 +50,9 @@ test('1. calibration lines are 100 mm', async ({ page }) => {
 
 test('2. the outline test reproduces the case data and standard mode has two spines', async ({ page }) => {
   await start(page);
-  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge !== 'panel')).toHaveLength(2);
+  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge && l.edge !== 'panel')).toHaveLength(2);
   await useCase(page, 'Super Jewel Box');
-  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge !== 'panel')).toHaveLength(4);
+  expect((await project(page)).surfaces.find((s: any) => s.id === 'rear').layers.filter((l: any) => l.edge && l.edge !== 'panel')).toHaveLength(4);
   await expect(page.getByRole('button', { name: /to check/ })).toBeVisible();
   const [p] = await readPdf(await exportPdf(page, async (d) => { await d.getByRole('radio', { name: /Outline test/ }).check(); await d.getByLabel('Front').uncheck(); }));
   const drawn = [...p.lines.flatMap((l) => [[l[0], l[1]], [l[2], l[3]]]), ...p.curves];
@@ -233,8 +233,35 @@ test('edges and the back panel line fill in from the album and stay readable', a
   keepArt('usual-texts', after);
   expect(after.mean).toBeLessThan(3);
   // New text on the dark photo starts out white.
+  await page.locator('.addbar').getByRole('button', { name: 'Album title' }).click();
+  expect((await rear()).at(-1)).toMatchObject({ name: 'Album title', fill: { color: '#ffffff' } });
+});
+
+test('a new Super Jewel Box back lays itself out from the album details', async ({ page }) => {
+  await start(page);
+  await useCase(page, 'Super Jewel Box');
+  await piece(page, 'Back and spines');
+  await page.getByRole('tab', { name: 'Album' }).click();
+  for (const [k, v] of [['Artist', 'Luxury Elite'], ['Title', 'Noir'], ['Catalogue number', 'LUX-017']]) await page.getByLabel(k, { exact: true }).first().fill(v);
+  await page.getByRole('button', { name: 'Paste list…' }).click();
+  await page.getByRole('dialog').locator('textarea').fill(['arrival', 'empire', 'high-rise', 'corrupt', 'evil', 'beat', 'innercity', 'lounge', 'raindrops', 'fog', 'thrill', 'tessellation', 'future', 'billboard', 'desire', 'dreaming', 'sunrise', 'action', 'jetblue', 'seafoam'].join('\n'));
+  await page.getByRole('button', { name: 'Use 20 tracks' }).click();
+  const dark = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1880; c.height = 1630; const g = c.getContext('2d')!; g.fillStyle = '#262626'; g.fillRect(0, 0, c.width, c.height); return c.toDataURL().split(',')[1]; });
+  await page.locator('.addbar input[type=file]').setInputFiles({ name: 'dark.png', mimeType: 'image/png', buffer: Buffer.from(dark, 'base64') });
+  const rear = async () => (await project(page)).surfaces.find((s: any) => s.id === 'rear').layers;
+  await expect.poll(async () => (await rear())[0].type).toBe('image');
+  expect((await rear()).slice(1).map((l: any) => l.fill.color)).toEqual(Array(6).fill('#ffffff'));
+  await expect(page.getByRole('button', { name: 'Use the usual texts' })).toBeHidden();
   await page.locator('.addbar').getByRole('button', { name: 'Tracklist' }).click();
-  expect((await rear()).at(-1)).toMatchObject({ type: 'tracklist', fill: { color: '#ffffff' } });
+  expect(await rear()).toHaveLength(7);
+  const issues = await page.evaluate(async () => {
+    const { checkProject } = await import('/src/model/checks.ts' as string);
+    return checkProject((await import('/src/state/store.ts' as string)).useStore.getState().project).filter((i: any) => i.surface === 'rear').map((i: any) => i.text);
+  });
+  expect(issues).toEqual([]);
+  const r = await comparePage(page, await exportPdf(page), 1, 200);
+  keepArt('new-back', r);
+  expect(r.mean).toBeLessThan(3);
 });
 
 test('6. booklet pages and a vertical Japanese obi', async ({ page }) => {

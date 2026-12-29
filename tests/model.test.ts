@@ -74,7 +74,7 @@ describe('case changes', () => {
     const edges = surfaceOf(s, 'rear').layers.filter((l) => l.type === 'text' && l.edge && l.edge !== 'panel');
     expect(edges).toHaveLength(4);
     expect(edges[0]).toMatchObject({ text: 'Mine', edge: 'left' });
-    expect(surfaceOf(changeCase(s, PROFILES[0]), 'rear').layers).toHaveLength(3);
+    expect(surfaceOf(changeCase(s, PROFILES[0]), 'rear').layers).toHaveLength(4);
   });
   it('fills in the edges and the back panel line from the album', () => {
     const album = { ...newProject().album, artist: 'Luxury Elite', title: 'Noir', catalog: 'LUX-017' };
@@ -86,6 +86,19 @@ describe('case changes', () => {
     expect(texts(changeCase(newProject(PROFILES[1]), PROFILES[0]))).toEqual({ left: edge, right: edge, panel });
     expect(texts(newProject(), { ...album, catalog: ' ' }).panel).toBe('');
   });
+  it('starts the Super Jewel Box back with centred, spaced edges and a two-column tracklist', () => {
+    const made = changeCase(newProject(), PROFILES[1]), direct = newProject(PROFILES[1]);
+    for (const p of [made, direct]) {
+      const layers = surfaceOf(p, 'rear').layers, edge = (id: string) => layers.find((l) => l.type === 'text' && l.edge === id)!;
+      for (const id of ['top', 'right', 'bottom']) {
+        const r = getGeometry(p, 'rear').regions.find((x) => x.id === id)!, l = edge(id);
+        expect(l).toMatchObject({ align: 'center', tracking: 500, size: 8.5 });
+        expect([l.x + l.w / 2, l.y + l.h / 2].map((v) => +v.toFixed(3))).toEqual([r.x + r.w / 2, r.y + r.h / 2].map((v) => +v.toFixed(3)));
+      }
+      expect(edge('left')).toMatchObject({ align: 'left', tracking: 0, size: 7 });
+      expect(layers.filter((l) => l.type === 'tracklist')).toMatchObject([{ columns: 2, durations: false, numbers: true }]);
+    }
+  });
   it('keeps the back panel line at the same distance from the bottom left corner', () => {
     const corner = (p: ReturnType<typeof newProject>) => {
       const r = getGeometry(p, 'rear').regions.find((x) => x.id === 'panel')!, l = surfaceOf(p, 'rear').layers.find((x) => x.type === 'text' && x.edge === 'panel')!;
@@ -96,6 +109,7 @@ describe('case changes', () => {
   it('leaves a project from before the back panel line as it was', () => {
     const p = newProject(PROFILES[1]), rear = surfaceOf(p, 'rear');
     rear.layers = rear.layers.filter((l) => l.type === 'text' && l.edge !== 'panel');
+    for (const l of rear.layers) if (l.type === 'text') { l.align = 'left'; l.tracking = 0; }
     const left = rear.layers.find((l) => l.type === 'text' && l.edge === 'left')!;
     if (left.type === 'text') left.link!.fields = ['title', 'catalog'];
     rear.layers.push(newText(1, 80, 5, 36, { text: 'Luxury Elite - Noir' }), newText(14, 115, 40, 6, { text: 'Luxury Elite - LUX-017' }));
@@ -103,6 +117,7 @@ describe('case changes', () => {
     expect(validateProject(structuredClone(file))).toEqual(file);
     const again = surfaceOf(changeCase(p, PROFILES[1]), 'rear').layers;
     expect(again).toHaveLength(6);
+    for (const l of again) expect(l).toMatchObject({ align: 'left', tracking: 0 });
     expect(again.find((l) => l.id === left.id)).toMatchObject({ link: { fields: ['title', 'catalog'] } });
     // Asked to, it takes today's wording. Hand-made labels and typed words stay.
     const right = rear.layers.find((l) => l.type === 'text' && l.edge === 'right')!, top = rear.layers.find((l) => l.type === 'text' && l.edge === 'top')!;
