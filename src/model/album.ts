@@ -17,6 +17,9 @@ export const linkedText = (link: TextLink, album: Album) => {
 /** Ａ Ｅ Ｓ Ｔ Ｈ Ｅ Ｔ Ｉ Ｃ: the fullwidth form of every ASCII character. */
 export const fullwidth = (s: string) => s.replace(/[!-~]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).replace(/ /g, '\u3000');
 
+/** The letters as they are drawn, after the all caps and fullwidth options. */
+export const styledText = (l: { wide?: boolean; caps?: boolean }, s: string) => { const t = l.caps ? s.toUpperCase() : s; return l.wide ? fullwidth(t) : t; };
+
 export const displayText = (l: TextLayer, album: Album) => (l.link?.active ? linkedText(l.link, album) : l.text);
 
 export function formatDuration(seconds: number | null): string {

@@ -2,9 +2,9 @@ import { produce } from 'immer';
 import { create } from 'zustand';
 import { changeCase, setFrontMode, shiftLayer } from '../model/migrate';
 import { uid } from '../model/album';
-import { findLayer, isGeneratedText, isPlain, newImage, newProject, PLAIN_INK, solid, surfaceOf, usualTexts, walk } from '../model/factory';
+import { findLayer, fillPlaceholder, isGeneratedText, isPlain, newImage, newProject, PLAIN_INK, solid, surfaceOf, usualTexts, walk } from '../model/factory';
 import { activeSurfaces, bleedRect, getGeometry, regionWithBleed } from '../model/geometry';
-import type { AssetMeta, CaseProfile, Geometry, GroupLayer, ImageLayer, Layer, Project, SurfaceId } from '../model/types';
+import type { AssetMeta, CaseProfile, Geometry, GroupLayer, ImageLayer, Layer, Project, ShapeLayer, SurfaceId } from '../model/types';
 import { imageTone } from '../engine/assets';
 import { layerBounds, unionBounds } from '../engine/scene';
 import { rotatePoint } from '../engine/path';
@@ -323,8 +323,28 @@ export const withUsualTexts = (p: Project) => usualTexts(p, inkOn(p, 'rear'));
 
 // Images
 
+/** The topmost empty picture frame, at a point if one is given. */
+export function placeholderAt(layers: Layer[], at?: { x: number; y: number }): ShapeLayer | undefined {
+  return [...walk(layers)].reverse().find((l): l is ShapeLayer => {
+    if (l.type !== 'rect' || !l.placeholder || !l.visible || l.locked) return false;
+    const b = layerBounds(l);
+    return !at || (at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
+  });
+}
+export function fillFrame(id: string, m: AssetMeta) {
+  const swap = (layers: Layer[]): Layer[] => layers.map((l) => (l.type === 'group' ? { ...l, children: swap(l.children) } : l.id === id && l.type === 'rect' ? fillPlaceholder(l, m) : l));
+  commit((p) => ({ ...p, assets: { ...p.assets, [m.sha]: p.assets[m.sha] ?? m }, surfaces: p.surfaces.map((s) => ({ ...s, layers: swap(s.layers) })) }));
+}
+
 /** The first picture on an empty piece fills it to the bleed. Later ones arrive at a workable size. */
 export function placeImages(metas: AssetMeta[], at?: { x: number; y: number }, surface = get().surface) {
+  // An empty picture frame takes the first picture.
+  const frame = metas.length ? placeholderAt(surfaceOf(get().project, surface).layers, at) : undefined;
+  if (frame) {
+    fillFrame(frame.id, metas[0]);
+    if (metas.length > 1) placeImages(metas.slice(1), at, surface); else select([frame.id], surface);
+    return;
+  }
   const { project } = get();
   const g = getGeometry(project, surface);
   const hasArt = surfaceOf(project, surface).layers.some((l) => !isGeneratedText(l));

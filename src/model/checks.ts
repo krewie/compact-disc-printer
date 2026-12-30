@@ -49,6 +49,7 @@ export function checkProject(p: Project): Issue[] {
         const short = [b.x + g.bleed, b.y + g.bleed, g.w + g.bleed - b.x - b.w, g.h + g.bleed - b.y - b.h].some((d) => d > 0.05);
         if (covers && short) add('warn', `does not reach the ${g.bleed} mm bleed, so white paper may show at the cut edge.`);
       }
+      if (l.type === 'rect' && l.placeholder) add('info', 'still waits for a picture and prints as a plain rectangle.');
       if (l.type === 'barcode' && l.w / EAN_TOTAL_MODULES < 0.263) add('warn', 'is smaller than 80% of the standard size and may not scan.');
       if (l.type === 'barcode') for (const k of g.keepouts) if (overlaps(b, k)) add('warn', `touches ${k.name.toLowerCase()}.`);
       const t = layoutOf(l, p.album);

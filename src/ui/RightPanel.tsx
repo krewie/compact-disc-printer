@@ -11,7 +11,7 @@ import { getGeometry } from '../model/geometry';
 import { TEXT_STYLES } from '../model/kit';
 import type { AlbumField, Blend, Effects, ImageLayer, Layer, PatternLayer, TextLayer, TextStyle, TracklistLayer } from '../model/types';
 import {
-  align, distribute, deleteSelected, duplicateSelected, edit, endGesture, groupSelected, isLocked, moveDraft, moveLayer, normalAngle,
+  align, distribute, deleteSelected, duplicateSelected, edit, endGesture, fillFrame, groupSelected, isLocked, moveDraft, moveLayer, normalAngle,
   patchLayers, replaceImage, rotateDraft, scaleDraft, select, selectedIds, selectedLayers, startCrop, stepLayer, ungroupSelected, useStore, type AlignMode,
 } from '../state/store';
 import { importFonts, readImages } from '../state/files';
@@ -151,6 +151,10 @@ function Properties({ layer: l }: { layer: Layer }) {
       {l.type === 'tracklist' && <TracklistProps l={l} put={put} slide={slide} />}
       {l.type === 'pattern' && <PatternProps l={l} put={put} slide={slide} />}
       {l.type === 'barcode' && <BarcodeProps digits={l.digits} onChange={(digits) => put((d) => { if (d.type === 'barcode') d.digits = digits; })} />}
+      {l.type === 'rect' && l.placeholder && <Section title="Picture">
+        <p className="hint">This rectangle is waiting for a picture. Drop one on it, or choose a file.</p>
+        <FileButton accept="image/jpeg,image/png,image/webp,image/svg+xml,.svg" onFiles={async (f) => { const [m] = await readImages(f.slice(0, 1)); if (m) fillFrame(l.id, m); }}>Choose a picture…</FileButton>
+      </Section>}
       {(l.type === 'rect' || l.type === 'ellipse') && <Section title="Fill">
         <PaintEditor optional value={l.fill} onChange={(p) => slide((d) => { if (d.type === 'rect' || d.type === 'ellipse') d.fill = p; })} />
         {l.type === 'rect' && <Num label="Corner radius" value={l.radius} min={0} max={200} step={0.5} onChange={(v) => put((d) => { if (d.type === 'rect') d.radius = v; })} />}
@@ -297,6 +301,7 @@ function Typography({ l, put, slide }: { l: (TextLayer | TracklistLayer) & TextS
       <div className="row">
         <button aria-pressed={l.font.italic} title={needsSlant({ ...l.font, italic: true }) ? 'This font has no italic of its own, so its letters are slanted.' : 'Italic'} onClick={() => put(t((d) => { d.font.italic = !d.font.italic; }))}><i>Italic</i></button>
         <button aria-pressed={!!l.wide} title="Shows Latin letters and digits in the wide forms used beside Japanese text. The words themselves do not change." onClick={() => put(t((d) => { if (d.wide) delete d.wide; else d.wide = true; }))}>Ｆｕｌｌｗｉｄｔｈ</button>
+        <button aria-pressed={!!l.caps} title="Shows every letter as a capital. The words themselves do not change." onClick={() => put(t((d) => { if (d.caps) delete d.caps; else d.caps = true; }))}>All caps</button>
         <button disabled={fitted === null || fitted === l.size} title="Shrinks the type until everything fits its frame" onClick={() => put(t((d) => { d.size = fitted!; }))}>Shrink to fit</button>
       </div>
       {missing.map((f) => <p key={f.sha} className="severe">{f.family} ({f.fileName}) is missing. Add the font file again to restore it.</p>)}
@@ -368,7 +373,8 @@ function TracklistProps({ l, put, slide }: { l: TracklistLayer; put: Put; slide:
         <Check label="Numbers" checked={l.numbers} onChange={(v) => put(t((d) => { d.numbers = v; }))} />
         <Check label="Artists" checked={l.artists} onChange={(v) => put(t((d) => { d.artists = v; }))} />
         <Check label="Durations" checked={l.durations} onChange={(v) => put(t((d) => { d.durations = v; }))} />
-        <Check label="Two columns" checked={l.columns === 2} onChange={(v) => put(t((d) => { d.columns = v ? 2 : 1; }))} />
+        <Check label="Side by side" checked={!!l.inline} onChange={(v) => put(t((d) => { if (v) d.inline = true; else delete d.inline; }))} />
+        <Check label="Two columns" disabled={!!l.inline} checked={l.columns === 2} onChange={(v) => put(t((d) => { d.columns = v ? 2 : 1; }))} />
       </Section>
       <Typography l={l} put={put} slide={slide} />
     </>

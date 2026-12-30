@@ -39,6 +39,13 @@ export function newImage(asset: AssetMeta, x: number, y: number, w: number, h: n
   return { ...base(asset.name.replace(/\.[^.]+$/, '') || 'Image', x, y, w, h), type: 'image', asset: asset.sha, crop: { fx: 0.5, fy: 0.5, zoom: 1 } };
 }
 
+/** The picture that takes a placeholder's place: same frame, name, stacking and look. */
+export function fillPlaceholder(l: ShapeLayer, asset: AssetMeta): ImageLayer {
+  const { type: _type, fill: _fill, radius: _radius, placeholder, ...frame } = l;
+  const { id: _id, ...image } = newImage(asset, l.x, l.y, l.w, l.h);
+  return { ...image, ...frame, ...(placeholder && Object.keys(placeholder).length ? { effects: structuredClone(placeholder) } : {}) };
+}
+
 export const newTracklist = (x: number, y: number, w: number, h: number): TracklistLayer => ({
   ...base('Tracklist', x, y, w, h), ...style(9), lineHeight: 1.5, type: 'tracklist',
   columns: 1, numbers: true, artists: false, durations: true,

@@ -5,7 +5,7 @@ import { pathBounds } from '../src/engine/path';
 import { layerBounds } from '../src/engine/scene';
 import { applyEffects, EFFECT_PRESETS } from '../src/engine/effects';
 import { patternPath, PATTERNS } from '../src/engine/patterns';
-import { breakUnits, verticalUnits } from '../src/engine/text';
+import { breakUnits, verticalUnits, spreadRows } from '../src/engine/text';
 import { jpegInfo, discPixels, PT_PER_MM, withPixelDensity } from '../src/export/pdf';
 import { defaultOptions, externalMarks, planSheets } from '../src/export/plan';
 import { validateProject } from '../src/io/validate';
@@ -281,6 +281,12 @@ describe('vaporwave tools', () => {
       expect(Object.keys(made)).toHaveLength(4);
       for (const [id, layers] of Object.entries(made)) surfaceOf(p, id as 'front').layers = layers;
     });
+  });
+  it('spreads titles over as few rows as fit, of about the same length', () => {
+    expect(spreadRows([10, 10, 10], 40, 2)).toEqual([[0, 1, 2]]);
+    expect(spreadRows([10, 10, 10, 10], 40, 2)).toEqual([[0, 1], [2, 3]]);
+    expect(spreadRows([50, 5], 40, 2)).toEqual([[0], [1]]);
+    expect(spreadRows([], 40, 2)).toEqual([]);
   });
   it('keeps spine wording when a template is applied', () => {
     const p = newProject(), left = surfaceOf(p, 'rear').layers[0];

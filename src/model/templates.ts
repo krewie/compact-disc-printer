@@ -10,6 +10,8 @@ export interface Template {
   id: string; name: string; note: string;
   /** Treatment of the user's own picture. */
   look: Effects;
+  /** Words that show the design before there are album details. The dialog can also put the title and tracks in the album. */
+  sample?: Partial<Album>;
   front(c: Ctx): Layer[];
   back: { fill: (c: Ctx) => Layer[]; head: Partial<TextLayer>; list: Partial<TracklistLayer>; ink: string; panel?: Paint; label: number };
   edge: Partial<TextLayer>;
@@ -24,6 +26,8 @@ interface Ctx {
   photo(r: Rect, otherwise: Layer[]): Layer[];
 }
 
+/** Stands where a picture goes. A picture that is dropped on it takes its place and gets the template's look. */
+const pictureFrame = (r: Rect, fill: string, look: Effects): Layer => box(r.x, r.y, r.w, r.h, fill, { name: 'Picture', placeholder: look });
 const locked = (l: Layer): Layer => ({ ...l, locked: true });
 const paint = (r: Rect, fill: Paint | string, name = 'Background') => locked(box(r.x, r.y, r.w, r.h, fill, { name }));
 const title = (x: number, y: number, w: number, h: number, extra: Partial<TextLayer>) => newLinkedText('title', x, y, w, h, { name: 'Album title', align: 'center', valign: 'middle', lineHeight: 1.1, ...extra });
@@ -52,6 +56,10 @@ const nightScene = (r: Rect): Layer[] => [
   box(r.x, r.y + r.h * 0.55, r.w, r.h * 0.4, '#ffb765', { name: 'Window light' }),
   newPattern('city', r.x, r.y + r.h * 0.47, r.w, r.h * 0.53, { count: 9, fill: solid('#0b0724'), weight: 0.32 }),
 ];
+
+const NIGHT = '#0a0908', GOLD = '#c9a463';
+/** Warm black and white, like an old print. */
+const NOIR: Effects = { duotone: [NIGHT, '#f6e8c8'], grain: 0.08 };
 
 export const TEMPLATES: Template[] = [
   {
@@ -198,6 +206,35 @@ export const TEMPLATES: Template[] = [
     obi: { paper: solid('#e8e337'), ink: '#0a0a0f', accent: '#0a0a0f', onAccent: '#e8e337', title: { font: font('Dela Gothic One'), size: 42 }, slogan: '放送は終了しました。\n音楽だけが残りました。' },
     disc: { fill: (c) => [paint(c.full, '#0a0a0f'), ...['#e9e9e9', '#e8e337', '#38dfe4', '#36d95a', '#e645dc', '#e53a3a', '#3047e0'].map((color, i) => box((i * 120) / 7, 76, 120 / 7 + 0.05, 44, color, { name: 'Bar' })), lines(c.full, 100, 0.25)], title: { font: font('Dela Gothic One'), size: 18, fill: solid('#ffffff') }, ink: '#ffffff' },
   },
+  {
+    id: 'minuit', name: 'Minuit', note: 'Black and gold, with a tall title up the side, a framed picture and the tracks in a row',
+    look: NOIR,
+    sample: {
+      title: 'Minuit', titleJp: '真夜中', artist: '[Artist name]',
+      tracks: ['Avenue Déserte', 'Fourrure', 'Dernière Cigarette', 'L’Étoile', 'Personne ne Vient'].map((title, i) => ({ id: `minuit-${i + 1}`, disc: 1, number: i + 1, title, artist: '', duration: null })),
+    },
+    front: (c) => {
+      const { w, h } = c, left = w * 0.049, right = w * 0.95;
+      const frame = { x: w * 0.242, y: h * 0.05, w: w * 0.708, h: h * 0.799 };
+      const long = h * 0.77, tall = w * 0.166;
+      const small: Partial<TextLayer> = { font: font('Bodoni Moda', 500), size: 5.4, tracking: 180, lineHeight: 1.2, caps: true, fill: solid('#cfc4b0') };
+      return [
+        paint(c.full, NIGHT),
+        ...c.photo(frame, [pictureFrame(frame, '#3a342a', NOIR)]),
+        title(w * 0.123 - long / 2, h * 0.45 - tall / 2, long, tall, { font: font('Bodoni Moda Display'), size: 67.5, tracking: 11, lineHeight: 1, rot: -90, caps: true, fill: solid(GOLD) }),
+        { ...newTracklist(left, h * 0.866, right - left, h * 0.056), name: 'Tracks in a row', inline: true, numbers: false, durations: false, font: font('Bodoni Moda', 500, true), size: 7.7, lineHeight: 1.2, fill: solid(GOLD) },
+        artist(left, h * 0.922, (right - left) * 0.5, h * 0.024, { ...small, align: 'left' }),
+        newText(left + (right - left) * 0.5, h * 0.922, (right - left) * 0.5, h * 0.024, { name: 'Place and time', text: 'Paris, minuit passé', valign: 'middle', ...small, align: 'right' }),
+      ];
+    },
+    back: {
+      fill: (c) => [paint(c.full, NIGHT)],
+      head: { font: font('Bodoni Moda', 400, true), size: 18, fill: solid(GOLD) }, list: { font: font('Bodoni Moda', 500), size: 10, fill: solid('#e6dcc8') }, ink: GOLD, label: 1,
+    },
+    edge: { font: font('Bodoni Moda', 700), fill: solid(GOLD), tracking: 120, caps: true },
+    obi: { paper: solid(GOLD), ink: NIGHT, accent: NIGHT, onAccent: GOLD, title: { font: font('Shippori Mincho', 800), size: 44 }, slogan: '真夜中を過ぎた街に、\nもう誰も来ない。' },
+    disc: { fill: (c) => [paint(c.full, NIGHT)], title: { font: font('Bodoni Moda Display'), size: 34, tracking: 40, caps: true, fill: solid(GOLD) }, ink: GOLD },
+  },
 ];
 
 const context = (p: Project, a: Album, id: SurfaceId, picture: AssetMeta | null, look: Effects): Ctx => {
@@ -296,8 +333,10 @@ export function buildTemplate(t: Template, p: Project, a: Album, picture: AssetM
 }
 
 const SAMPLE: Partial<Album> = { title: 'Album title', titleJp: 'アルバム名', artist: 'Artist', artistJp: 'アーティスト', catalog: 'ABC-0001' };
+/** True while the album has neither a title nor tracks, so that a template's own words can start it. */
+export const isBlank = (a: Album) => !a.title.trim() && !a.titleJp.trim() && !a.tracks.length;
 /** Stands in for details that are still empty, in previews and when sizing text. */
-export const withSamples = (a: Album): Album => ({
-  ...a, ...Object.fromEntries(Object.entries(SAMPLE).filter(([k]) => !(a[k as 'title']).trim() && !(k === 'titleJp' && a.title.trim()) && !(k === 'artistJp' && a.artist.trim()))),
-  tracks: a.tracks.length ? a.tracks : ['夜明け', 'Plaza', 'ネオン', 'Escalator', '雨音', 'Closing time'].map((title, i) => ({ id: `sample-${i}`, disc: 1, number: i + 1, title, artist: '', duration: 150 + i * 23 })),
+export const withSamples = (a: Album, own: Partial<Album> = {}): Album => ({
+  ...a, ...Object.fromEntries(Object.entries({ ...SAMPLE, ...own }).filter(([k]) => k !== 'tracks' && !(a[k as 'title']).trim() && !(k === 'titleJp' && a.title.trim()) && !(k === 'artistJp' && a.artist.trim()))),
+  tracks: a.tracks.length ? a.tracks : own.tracks ?? ['夜明け', 'Plaza', 'ネオン', 'Escalator', '雨音', 'Closing time'].map((title, i) => ({ id: `sample-${i}`, disc: 1, number: i + 1, title, artist: '', duration: 150 + i * 23 })),
 });

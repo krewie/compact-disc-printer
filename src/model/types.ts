@@ -51,6 +51,8 @@ export interface TextStyle {
   align: 'left' | 'center' | 'right'; fill: Paint;
   /** Draws Latin letters and digits in their fullwidth forms. */
   wide?: boolean;
+  /** Shows every letter as a capital. The words themselves keep their case. */
+  caps?: boolean;
   /** Stretches a gradient over the letters instead of the whole frame. */
   fillInk?: boolean;
 }
@@ -62,8 +64,12 @@ export interface TextLayer extends LayerBase, TextStyle {
 }
 export interface TracklistLayer extends LayerBase, TextStyle {
   type: 'tracklist'; columns: 1 | 2; numbers: boolean; artists: boolean; durations: boolean;
+  /** Titles side by side, spread over the width, instead of one under the other. */
+  inline?: boolean;
 }
-export interface ShapeLayer extends LayerBase { type: 'rect' | 'ellipse' | 'line'; fill: Paint | null; radius: number }
+export interface ShapeLayer extends LayerBase { type: 'rect' | 'ellipse' | 'line'; fill: Paint | null; radius: number;
+  /** Set on a rectangle that waits for a picture, with the effects that the picture will get. */
+  placeholder?: Effects }
 export interface BarcodeLayer extends LayerBase { type: 'barcode'; digits: string }
 export type PatternKind = 'floor' | 'checker' | 'grid' | 'tiles' | 'sun' | 'lines' | 'dots' | 'stars' | 'triangle' | 'zigzag' | 'palm' | 'column' | 'city';
 /** A generated vector drawing. `count` and `weight` mean what `PATTERNS` says for each kind. */

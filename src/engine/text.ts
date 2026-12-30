@@ -1,5 +1,5 @@
 import * as hb from 'harfbuzzjs';
-import { discTotals, displayText, formatDuration, fullwidth } from '../model/album';
+import { discTotals, displayText, formatDuration, styledText } from '../model/album';
 import type { Album, FontRef, TextLayer, TextStyle, TracklistLayer } from '../model/types';
 import { fontEpoch, getFont, JP_FALLBACK, needsSlant, type LoadedFont } from './fonts';
 import type { Cmd, Path } from './path';
@@ -278,7 +278,7 @@ export function layoutBlock(b: Block): TextLayout {
 
 const MIN_EDGE_SIZE = 4;
 export function layoutText(l: TextLayer, album: Album): TextLayout {
-  const words = displayText(l, album), b = { ...l, text: l.wide ? fullwidth(words) : words };
+  const words = displayText(l, album), b = { ...l, text: styledText(l, words) };
   let t = layoutBlock(b);
   if (!l.edge || l.vertical || words.includes('\n')) return t;
   // A case edge has room for one line. Wide spacing closes up first, then the type gets smaller.
@@ -289,14 +289,50 @@ export function layoutText(l: TextLayer, album: Album): TextLayout {
   return t;
 }
 
+/** Splits items into as few rows as fit, with rows of about the same length. Returns the item numbers in each row. */
+export function spreadRows(widths: number[], limit: number, gap: number): number[][] {
+  const fill = (max: number) => {
+    const rows: number[][] = [];
+    let used = 0;
+    widths.forEach((w, i) => {
+      const row = rows[rows.length - 1];
+      if (row && used + gap + w <= max + 0.001) { row.push(i); used += gap + w; } else { rows.push([i]); used = w; }
+    });
+    return rows;
+  };
+  let best = fill(limit), lo = Math.max(0, ...widths), hi = limit;
+  for (let i = 0; i < 16 && lo < hi; i++) {
+    const mid = (lo + hi) / 2, rows = fill(mid);
+    if (rows.length <= best.length) { best = rows; hi = mid; } else lo = mid;
+  }
+  return best;
+}
+
 export function layoutTracklist(l: TracklistLayer, album: Album): TextLayout {
-  const { font, size: pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, wide: full } = l;
-  return cached([font, pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, full, album.tracks, album.artist], () => {
+  const { font, size: pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, wide: full, caps, inline } = l;
+  return cached([font, pt, tracking, lineHeight, align, w, h, columns, numbers, artists, durations, full, caps, inline, album.tracks, album.artist], () => {
     const sh = new Shaper(font);
     const size = pt * PT, track = (tracking / 1000) * size, lh = size * lineHeight, gap = size * 0.7;
     const cap = (sh.primary?.capHeight ?? 0.7) * size;
     const measure = (s: string) => Math.max(0, sh.width(s, size, track) - track);
     const gutter = size * 2;
+    if (inline) {
+      const cells = album.tracks.map((t, i) => {
+        const words = styledText(l, [numbers && t.number !== null ? `${t.number}.` : '', artists && t.artist ? `${t.artist} –` : '', t.title || 'Untitled', durations ? formatDuration(t.duration) : ''].filter(Boolean).join(' '));
+        return { words, width: measure(words) };
+      });
+      const least = size * 1.6, rows = spreadRows(cells.map((c) => c.width), w, least);
+      const path: Path = [], top = (h - rows.length * lh) / 2;
+      let wide = false;
+      rows.forEach((row, n) => {
+        const own = row.map((i) => cells[i]), words = own.reduce((s, c) => s + c.width, 0);
+        if (words + (own.length - 1) * least > w + 0.05) wide = true;
+        const space = own.length > 1 ? (w - words) / (own.length - 1) : 0;
+        let x = own.length > 1 ? 0 : start(align, w - words);
+        for (const c of own) { sh.draw(path, c.words, x, top + (n + 0.5) * lh + cap / 2, size, track); x += c.width + space; }
+      });
+      return { path, lines: rows.length, missing: [...sh.missing], pending: sh.pending, overflow: wide || (rows.length - 1) * lh + cap > h + 0.05 };
+    }
     const colW = columns === 2 ? (w - gutter) / 2 : w;
     const discs = discTotals(album.tracks).map((d) => d.disc);
     const numOf = (i: number) => String(album.tracks[i].number ?? '–');
@@ -311,7 +347,7 @@ export function layoutTracklist(l: TracklistLayer, album: Album): TextLayout {
       album.tracks.forEach((t, i) => {
         if (t.disc !== disc) return;
         const by = t.artist && (artists || false) ? `${t.artist} – ` : '';
-        rows.push({ lines: wrap(breakUnits(full ? fullwidth(by + (t.title || 'Untitled')) : by + (t.title || 'Untitled')), titleW, measure), num: numbers ? numOf(i) : '', time: durations ? times[i] : '' });
+        rows.push({ lines: wrap(breakUnits(styledText(l, by + (t.title || 'Untitled'))), titleW, measure), num: numbers ? numOf(i) : '', time: durations ? times[i] : '' });
       });
     }
     const total = rows.reduce((s, r) => s + r.lines.length, 0);
