@@ -17,6 +17,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@expo-google-fonts/bodoni-moda": "^0.4.2",
     "@expo-google-fonts/dela-gothic-one": "^0.4.1",
     "@expo-google-fonts/dotgothic16": "^0.4.2",
     "@expo-google-fonts/inter": "^0.4.3",

@@ -15,7 +15,7 @@ To get the whole app as **one HTML file** that opens with a double-click and nee
 
 ## Vaporwave tools
 
-- **Templates** (top bar): six styles that fill the cover, spines, back, obi and disc from the album details, with your own picture or a drawing. Undo brings the earlier design back.
+- **Templates** (top bar): seven styles that fill the cover, spines, back, obi and disc from the album details, with your own picture or a drawing. **Minuit** has a plain rectangle where the picture goes. Drop a picture on it and it takes the frame and the warm black and white look. Undo brings the earlier design back.
 - **Kit** (left panel): gradient backgrounds, patterns such as grid floors, striped suns and skylines, old computer windows, obi details and invented label logos.
 - **Effects** (select a picture): VHS tape, colour shift, scanlines, dithering, halftone, grain and two-colour looks. The original picture is never changed.
 - **Type** (select a text): Japanese and pixel fonts, italic for any font, fullwidth letters, chrome and neon styles, and Shrink to fit.
@@ -52,4 +52,4 @@ Measurements live in `src/profiles`. Raise `version` when you change them. Saved
 - `src/engine/patterns.ts` and `src/engine/effects.ts` hold the drawings and picture effects. Kit parts are in `src/model/kit.ts`, templates in `src/model/templates.ts`.
 - Text is shaped with HarfBuzz and exported as outlines.
 
-The bundled fonts (Inter, Oswald, Playfair Display, Space Mono, Orbitron, Press Start 2P, VT323, Monoton, Mr Dafoe, Pacifico, Noto Sans JP, Shippori Mincho, DotGothic16, Dela Gothic One, Reggae One, RocknRoll One, Rampart One, M PLUS Rounded 1c) are under the SIL Open Font License.
+The bundled fonts (Inter, Oswald, Playfair Display, Bodoni Moda, Space Mono, Orbitron, Press Start 2P, VT323, Monoton, Mr Dafoe, Pacifico, Noto Sans JP, Shippori Mincho, DotGothic16, Dela Gothic One, Reggae One, RocknRoll One, Rampart One, M PLUS Rounded 1c) are under the SIL Open Font License.

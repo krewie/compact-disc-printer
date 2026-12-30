@@ -13,7 +13,7 @@ Numbers refer to section 8 of the specification. "Automated" means `npm run test
 | 7 Disc mask | 1417 px PNG, transparent hole and edge, reversed diameters refused | Print on a disc |
 | 8 Export fidelity | Gradients, opacity, multiply, screen, overlay, shadow, colour adjustment and Japanese text compared in PDF.js. 127 ppi warning. | |
 | 9 Recovery | Reload after autosave, corrupt project refused, unreadable audio reported, no network requests | A full browser store has not been provoked |
-| Vaporwave tools | All six templates applied with no warnings, also with long names, and front, back and obi compared with the PDF. Effects, slanted Japanese and kit parts compared with the PDF. Version 1 projects still open. | Print a dithered or halftone picture and judge the dot size |
+| Vaporwave tools | All seven templates applied with no warnings, also with long names, and front, back and obi compared with the PDF. A dropped picture takes the place of the rectangle in Minuit. Effects, slanted Japanese and kit parts compared with the PDF. Version 1 projects still open. | Print a dithered or halftone picture and judge the dot size |
 
 ## Known limits
 

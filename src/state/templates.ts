@@ -31,16 +31,16 @@ export async function fitText(layers: Layer[], album: Album) {
 
 export type Pieces = Partial<Record<SurfaceId, Layer[]>>;
 export async function makeTemplate(t: Template, p: Project, picture: AssetMeta | null): Promise<Pieces> {
-  const album = withSamples(p.album), pieces = buildTemplate(t, p, p.album, picture);
+  const album = withSamples(p.album, t.sample), pieces = buildTemplate(t, p, p.album, picture);
   await Promise.all(Object.values(pieces).map((l) => fitText(l, album)));
   return pieces;
 }
 export const withPieces = (p: Project, pieces: Pieces, skip: SurfaceId[] = []): Project =>
   ({ ...p, surfaces: p.surfaces.map((s) => (pieces[s.id] && !skip.includes(s.id) ? { ...s, layers: pieces[s.id]! } : s)) });
 
-/** One undo step. */
-export function applyPieces(pieces: Pieces, skip: SurfaceId[]) {
-  commit((p) => withPieces(p, pieces, skip));
+/** One undo step. `words` are album details to fill in along with it. */
+export function applyPieces(pieces: Pieces, skip: SurfaceId[], words: Partial<Album> = {}) {
+  commit((p) => { const q = withPieces(p, pieces, skip); return { ...q, album: { ...q.album, ...words } }; });
   useStore.setState({ selection: {} });
   showSurface(activeSurfaces(useStore.getState().project)[0]);
 }

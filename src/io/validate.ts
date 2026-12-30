@@ -72,7 +72,7 @@ function layer(v: unknown, depth: number, ids: Set<string>) {
       number(l.size, w, 0.1, 2000); number(l.tracking, w); number(l.lineHeight, w, 0.1, 20);
       oneOf(l.align, w, ['left', 'center', 'right']);
       paint(l.fill, w);
-      for (const k of ['wide', 'fillInk']) if (l[k] !== undefined) bool(l[k], w);
+      for (const k of ['wide', 'caps', 'fillInk', 'inline']) if (l[k] !== undefined) bool(l[k], w);
       if (l.type === 'tracklist') { oneOf(l.columns, w, [1, 2]); for (const k of ['numbers', 'artists', 'durations'] as const) bool(l[k], w); break; }
       text(l.text, w); bool(l.vertical, w); oneOf(l.valign, w, ['top', 'middle', 'bottom']);
       if (l.link !== undefined) {
@@ -85,7 +85,7 @@ function layer(v: unknown, depth: number, ids: Set<string>) {
       }
       break;
     }
-    case 'rect': case 'ellipse': case 'line': if (l.fill !== null) paint(l.fill, w); number(l.radius, w, 0); break;
+    case 'rect': case 'ellipse': case 'line': if (l.fill !== null) paint(l.fill, w); number(l.radius, w, 0); if (l.placeholder !== undefined) effects(l.placeholder, w); break;
     case 'pattern': oneOf(l.pattern, w, Object.keys(PATTERNS)); paint(l.fill, w); number(l.count, w, 1, 400); number(l.weight, w, 0, 50); break;
     case 'barcode': if (!/^\d{13}$/.test(text(l.digits, w, 13))) fail(w); break;
     default: fail(w);

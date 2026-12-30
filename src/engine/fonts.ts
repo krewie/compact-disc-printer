@@ -27,6 +27,14 @@ import monoton from '@expo-google-fonts/monoton/400Regular/Monoton_400Regular.tt
 import dafoe from '@expo-google-fonts/mr-dafoe/400Regular/MrDafoe_400Regular.ttf?url';
 import pacifico from '@expo-google-fonts/pacifico/400Regular/Pacifico_400Regular.ttf?url';
 import orbitron500 from '@expo-google-fonts/orbitron/500Medium/Orbitron_500Medium.ttf?url';
+import bodoni400 from '@expo-google-fonts/bodoni-moda/400Regular/BodoniModa_400Regular.ttf?url';
+import bodoni400i from '@expo-google-fonts/bodoni-moda/400Regular_Italic/BodoniModa_400Regular_Italic.ttf?url';
+import bodoni500 from '@expo-google-fonts/bodoni-moda/500Medium/BodoniModa_500Medium.ttf?url';
+import bodoni500i from '@expo-google-fonts/bodoni-moda/500Medium_Italic/BodoniModa_500Medium_Italic.ttf?url';
+import bodoni700 from '@expo-google-fonts/bodoni-moda/700Bold/BodoniModa_700Bold.ttf?url';
+import bodoni700i from '@expo-google-fonts/bodoni-moda/700Bold_Italic/BodoniModa_700Bold_Italic.ttf?url';
+// Bodoni Moda at optical size 20, with finer hairlines for large titles.
+import bodoniDisplay from '../fonts/BodoniModaDisplay-Regular.ttf?url';
 import orbitron800 from '@expo-google-fonts/orbitron/800ExtraBold/Orbitron_800ExtraBold.ttf?url';
 
 export const JP_FALLBACK = 'Noto Sans JP';
@@ -47,6 +55,8 @@ const builtin: Entry[] = [
   entry('RocknRoll One', 400, rocknroll), entry('Rampart One', 400, rampart), entry('M PLUS Rounded 1c', 800, rounded),
   entry('Press Start 2P', 400, press), entry('VT323', 400, vt323), entry('Monoton', 400, monoton),
   entry('Mr Dafoe', 400, dafoe), entry('Pacifico', 400, pacifico), entry('Orbitron', 500, orbitron500), entry('Orbitron', 800, orbitron800),
+  entry('Bodoni Moda', 400, bodoni400), entry('Bodoni Moda', 400, bodoni400i, true), entry('Bodoni Moda', 500, bodoni500), entry('Bodoni Moda', 500, bodoni500i, true), entry('Bodoni Moda', 700, bodoni700), entry('Bodoni Moda', 700, bodoni700i, true),
+  entry('Bodoni Moda Display', 400, bodoniDisplay),
 ];
 /** Built-in families with kana and kanji of their own. The rest borrow them from the fallback font. */
 export const JAPANESE = new Set(['Noto Sans JP', 'Shippori Mincho', 'DotGothic16', 'Dela Gothic One', 'Reggae One', 'RocknRoll One', 'Rampart One', 'M PLUS Rounded 1c']);

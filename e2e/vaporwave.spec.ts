@@ -17,10 +17,10 @@ const same = async (page: Page, name: string, pages: number[], mean = 3, far = 0
 const checks = (page: Page) => page.evaluate(async () => {
   const { checkProject } = await import('/src/model/checks.ts' as string);
   const { useStore } = await import('/src/state/store.ts' as string);
-  return checkProject(useStore.getState().project).filter((i: any) => i.surface).map((i: any) => i.text);
+  return checkProject(useStore.getState().project).filter((i: any) => i.surface && i.level !== 'info').map((i: any) => i.text);
 });
 
-for (const [name, picture] of [['Sunset drive', false], ['Mallsoft', true], ['Late night lo-fi', true], ['80s Japanese CD', false], ['Desktop dream', true], ['Signal lost', false]] as const) {
+for (const [name, picture] of [['Sunset drive', false], ['Mallsoft', true], ['Late night lo-fi', true], ['80s Japanese CD', false], ['Desktop dream', true], ['Signal lost', false], ['Minuit', true]] as const) {
   test(`template ${name} fills every piece, has no warnings and prints as shown`, async ({ page }) => {
     await start(page);
     await openExample(page);
@@ -48,7 +48,7 @@ test('long names are shrunk to fit a template', async ({ page }) => {
   await dialog.getByLabel('Artist', { exact: true }).fill('Department Store Orchestra');
   await dialog.getByLabel('Catalogue number').fill('MPZ-0095');
   await dialog.getByRole('button', { name: 'Add an obi' }).click();
-  for (const n of ['Sunset drive', 'Mallsoft', 'Late night lo-fi', '80s Japanese CD', 'Desktop dream', 'Signal lost']) {
+  for (const n of ['Sunset drive', 'Mallsoft', 'Late night lo-fi', '80s Japanese CD', 'Desktop dream', 'Signal lost', 'Minuit']) {
     if (!(await dialog.isVisible())) await page.getByRole('button', { name: 'Templates', exact: true }).click();
     await dialog.getByRole('button', { name: n, exact: true }).click();
     await dialog.getByRole('button', { name: `Use ${n}` }).click();
